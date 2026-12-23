@@ -6,3 +6,4 @@ tools/git/
 .secrets/
 tests/output/
 *.log
+tools/gh/

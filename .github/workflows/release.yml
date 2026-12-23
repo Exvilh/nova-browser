@@ -25,29 +25,39 @@ jobs:
     env:
       NOVA_RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/v{version}/
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-      - run: npm ci
-      - name: Update key
+      - name: Is the update key there?
+        id: key
         env:
           KEY: ${{ secrets.NOVA_UPDATE_KEY }}
         run: |
-          if (-not $env:KEY) { throw 'The secret NOVA_UPDATE_KEY is missing.' }
+          if ($env:KEY) { 'ready=true' >> $env:GITHUB_OUTPUT }
+          else { '::notice::The secret NOVA_UPDATE_KEY is not set, so nothing is published.' }
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.ready
+      - uses: actions/setup-node@v4
+        if: steps.key.outputs.ready
+        with:
+          node-version: 26
+      - run: npm ci
+        if: steps.key.outputs.ready
+      - name: Update key
+        if: steps.key.outputs.ready
+        env:
+          KEY: ${{ secrets.NOVA_UPDATE_KEY }}
+        run: |
           New-Item -ItemType Directory -Force .secrets | Out-Null
           [IO.File]::WriteAllText("$PWD\.secrets\update-ed25519.pem", $env:KEY.Trim() + "`n")
 
       - name: Update, build, test and package
         id: update
-        if: ${{ !inputs.current }}
+        if: ${{ steps.key.outputs.ready && !inputs.current }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node tools/update.mjs --apply
 
       - name: Build, test and package this version
         id: current
-        if: ${{ inputs.current }}
+        if: ${{ steps.key.outputs.ready && inputs.current }}
         run: |
           foreach ($script in 'fetch-engine', 'build', 'package') {
             node "tools/$script.mjs"

@@ -1,4 +1,4 @@
 {
-  "updateFeed": "",
-  "sources": ""
+  "updateFeed": "https://github.com/Exvilh/nova-browser/releases/latest/download/stable.json",
+  "sources": "https://github.com/Exvilh/nova-browser"
 }

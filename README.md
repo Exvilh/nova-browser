@@ -19,9 +19,11 @@ Estado: primera versión funcional para Windows (0.1.0). Android todavía no est
 
 ## Instalar
 
-1. Genera el instalador (siguiente apartado) y ejecuta `dist\release\NOVA-Setup-0.1.0.exe`. Se instala para tu usuario, sin permisos de administrador, en `%LOCALAPPDATA%\Programs\NOVA`.
-2. El instalador no tiene certificado de firma de código, así que Windows SmartScreen puede avisar.
+1. Descarga `NOVA-Setup` de la [última versión](https://github.com/Exvilh/nova-browser/releases/latest) y ejecútalo. Se instala para tu usuario, sin permisos de administrador, en `%LOCALAPPDATA%\Programs\NOVA`.
+2. El instalador no tiene certificado de firma de código, así que Windows SmartScreen puede avisar. Puedes comparar su hash con `SHA256SUMS.txt`.
 3. Para usarlo por defecto: Configuración de Windows › Aplicaciones › Aplicaciones predeterminadas › NOVA Browser.
+
+NOVA busca actualizaciones al poco de abrirse y cada seis horas, y las aplica en el siguiente arranque.
 
 Se desinstala desde Configuración › Aplicaciones. Pregunta aparte si quieres borrar también tu perfil.
 

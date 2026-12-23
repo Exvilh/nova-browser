@@ -2,7 +2,7 @@
 
 Actualizado el 23 de diciembre de 2026. Versión 0.1.0, Chromium 159.0.8154.112.
 
-**Resumen:** NOVA para Windows funciona, se instala y supera sus pruebas. Usa el motor compilado por Helium; **NOVA no ha compilado Chromium**. No hay aplicación para Android. Nada está publicado: ni el instalador, ni el canal de actualizaciones, ni el servidor de sincronización.
+**Resumen:** NOVA para Windows funciona, se instala y supera sus pruebas. Usa el motor compilado por Helium; **NOVA no ha compilado Chromium**. No hay aplicación para Android. El código, el instalador y el canal de actualizaciones están en [GitHub](https://github.com/Exvilh/nova-browser). El servidor de sincronización no está desplegado.
 
 ## Fases
 
@@ -15,7 +15,7 @@ Actualizado el 23 de diciembre de 2026. Versión 0.1.0, Chromium 159.0.8154.112.
 | 5. Extensiones | Hecha en Windows | Instalación desde Chrome Web Store probada. Actualización automática de extensiones, sin comprobar |
 | 6. NOVA Sync | Código hecho y probado en local | Falta desplegar el servidor. Sin contraseñas |
 | 7. Android | Solo análisis | Base elegida y pasos en [docs/ANDROID.md](docs/ANDROID.md) |
-| 8. Actualizaciones | Hecho y probado en local | Falta publicar el canal. El flujo de GitHub no se ha ejecutado nunca |
+| 8. Actualizaciones | Canal publicado | La publicación automática en GitHub no se ha probado: necesita el secreto `NOVA_UPDATE_KEY` |
 
 ## Pruebas
 
@@ -59,7 +59,7 @@ Con `node tools/measure.mjs`, en el mismo equipo. Son datos de una sola máquina
 **Seguridad y privacidad**
 
 - Google ya distribuye Chromium 159.0.8154.113 y Helium sigue en la 159.0.8154.112. NOVA depende de que Helium publique cada corrección.
-- Mientras no haya canal de actualizaciones, las instalaciones no reciben correcciones. Security Center lo avisa.
+- Mientras no se active la publicación automática en GitHub, cada versión nueva hay que publicarla a mano con `node tools/update.mjs --apply`.
 - Sin certificado de firma de código: SmartScreen puede avisar, y el cambio de marca invalida la firma original de los ejecutables. Puede afectar a servicios de vídeo que exigen Widevine verificado; no se ha comprobado.
 - No hay Google Safe Browsing.
 - uBlock Origin tarda en torno a un segundo en estar listo al abrir el navegador. NOVA retiene las páginas del arranque, pero las pestañas restauradas de la sesión anterior pueden empezar a cargar antes.
@@ -77,7 +77,7 @@ Con `node tools/measure.mjs`, en el mismo equipo. Son datos de una sola máquina
 
 ## Qué falta, por orden
 
-1. Publicar el repositorio y el canal de actualizaciones. Es lo más importante: sin él no llegan correcciones de seguridad.
+1. Activar la publicación automática en GitHub: sin ella, las correcciones de seguridad dependen de publicarlas a mano.
 2. Desplegar el servidor de NOVA Sync.
 3. Compilar Chromium: requiere instalar Visual Studio 2026 y su SDK con permisos de administrador. Permite el vidrio nativo, la barra flotante y `nova://`.
 4. Certificado de firma de código (de pago).

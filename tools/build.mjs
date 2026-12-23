@@ -1,6 +1,7 @@
 // Assembles dist/NOVA, a complete installation that can run from its folder.
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { buildExtensions } from './build-extensions.mjs';
 import { engineSource, lock, path, readJson, version, writeJson } from './lib.mjs';
@@ -33,7 +34,10 @@ const manifest = readJson(join(ublock, 'manifest.json'));
 writeJson(join(ublock, 'manifest.json'), { ...manifest, key: readJson(path('branding', 'ids.json')).extensions.ublock.key });
 
 step('launcher');
-execFileSync('cargo', ['build', '--release', '--quiet'], { cwd: path('apps', 'launcher'), stdio: 'inherit' });
+// Error messages carry source paths; without this they would name the user who builds.
+const cargoHome = process.env.CARGO_HOME ?? join(homedir(), '.cargo');
+const flags = [[cargoHome, 'cargo'], [process.env.RUSTUP_HOME ?? join(homedir(), '.rustup'), 'rustup'], [path(), 'nova']].map(([from, to]) => `--remap-path-prefix=${from}=${to}`);
+execFileSync('cargo', ['build', '--release', '--quiet'], { cwd: path('apps', 'launcher'), stdio: 'inherit', env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join('\x1f') } });
 const launcher = path('apps', 'launcher', 'target', 'release', 'nova.exe');
 cpSync(launcher, join(root, 'nova.exe'));
 cpSync(launcher, join(target, 'nova.exe'));
