@@ -11,11 +11,12 @@ import { sites } from './sites.mjs';
 test('a link that starts NOVA opens once the extensions are in place', async () => {
   const web = await sites();
   const b = await launchNova({ profile: mkdtempSync(join(tmpdir(), 'nova-link-')), args: ['--single-argument', `${web.url}/plain?a b`] });
+  let pages;
   try {
     await until(async () => {
-      const pages = (await b.targets()).filter((t) => t.type === 'page').map((t) => t.url);
+      pages = (await b.targets()).filter((t) => t.type === 'page').map((t) => t.url);
       return pages.length === 1 && pages[0] === `${web.url}/plain?a%20b`;
-    }, { what: 'the page alone in the window' });
+    }, { what: 'the page alone in the window' }).catch((e) => { throw new Error(`${e.message}: ${pages}`); });
     const asked = () => web.seen.filter((u) => u.startsWith('/plain'));
     await until(() => asked().length, { what: 'the request' });
     await sleep(1000);

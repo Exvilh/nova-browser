@@ -10,7 +10,7 @@
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -34,6 +34,8 @@ pub struct State {
     pub updating: AtomicBool,
     /// Pages asked for on the command line that wait for the extensions.
     pub held: Mutex<Vec<String>>,
+    /// How many of them were opened, by the extension or by the safety timer.
+    released: AtomicUsize,
 }
 
 impl State {
@@ -46,15 +48,22 @@ impl State {
             update: Mutex::new(json!({"state": "idle"})),
             updating: AtomicBool::new(false),
             held: Mutex::new(Vec::new()),
+            released: AtomicUsize::new(0),
         }
     }
     pub fn install(&self) -> Install {
         self.install.lock().unwrap().clone()
     }
     pub fn release_pages(&self) -> usize {
-        let pages = std::mem::take(&mut *self.held.lock().unwrap());
+        let (pages, released) = {
+            let mut held = self.held.lock().unwrap();
+            let pages = std::mem::take(&mut *held);
+            let released = self.released.fetch_add(pages.len(), Ordering::SeqCst) + pages.len();
+            (pages, released)
+        };
         crate::open_pages(&self.install(), &self.user_data, &pages);
-        pages.len()
+        // All of them, not just these: whoever asks second must know that they are coming.
+        released
     }
     pub fn set_install(&self, install: Install) {
         *self.install.lock().unwrap() = install;

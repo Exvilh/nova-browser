@@ -4,6 +4,7 @@
 
 - Primera versión publicada, con canal de actualizaciones.
 - NOVA Studio: elegir una sección justo después de añadir un widget ya no te devuelve a «Widgets».
+- Abrir NOVA desde un enlace en un equipo lento ya no añade una página de inicio de más, y el enlace espera más tiempo a que el bloqueador esté listo.
 
 ## 0.1.0
 

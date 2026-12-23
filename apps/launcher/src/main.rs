@@ -158,7 +158,7 @@ fn main() {
                 // Whatever happens to the extension, the pages do open.
                 let state = state.clone();
                 std::thread::spawn(move || {
-                    std::thread::sleep(Duration::from_secs(8));
+                    std::thread::sleep(Duration::from_secs(20));
                     state.release_pages();
                 });
             }

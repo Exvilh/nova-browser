@@ -33,7 +33,7 @@ async function fixFirstTabs() {
     // Pages that started the browser were held back until now.
     const { opening } = await host<{ opening: number }>('ready').catch(() => ({ opening: 0 }));
     let count = tabs.length;
-    for (let i = 0; opening && count < 2 && i < 100; i++) {
+    for (let i = 0; opening && count < 2 && i < 300; i++) {
       await new Promise((r) => setTimeout(r, 50));
       count = (await chrome.tabs.query({})).length;
     }

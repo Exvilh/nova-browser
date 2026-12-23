@@ -33,7 +33,8 @@ const fill = (hub, values) => hub.eval(`(async () => {
   }
   document.querySelector('form button.primary').click();
 })()`);
-const press = (hub, text) => hub.eval(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(text)}).click()`);
+// Chromium slows down pages behind another tab: a button can take a second to be there.
+const press = (hub, text) => until(() => hub.eval(`(b => { b?.click(); return !!b; })([...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(text)}))`), { what: `the button ${text}` });
 const signedIn = (hub) => until(() => hub.eval(`!!document.querySelector('.fact.good')`), { what: 'a finished sync' });
 const local = (hub, key) => hub.eval(`chrome.storage.local.get(${JSON.stringify(key)}).then(r => r[${JSON.stringify(key)}] ?? null)`);
 

@@ -49,12 +49,12 @@ test('an extension installs from the Chrome Web Store', async () => {
   });
   await sleep(1500);
   assert.match(await store.eval(`${button}.textContent`), /NOVA/);
-  // Google may offer its own browser on top of the page.
-  const offer = `[...document.querySelectorAll('button')].find(b => b.offsetWidth && /^(No usar Chrome|No, gracias|Don.t switch|No thanks)$/i.test((b.ariaLabel || b.textContent).trim()))`;
+  // Google may offer its own browser on top of the button, in a frame of its own.
+  const covered = `(b => { const r = b.getBoundingClientRect(); return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })(${button})`;
   for (let attempt = 1; ; attempt++) {
-    if (await store.eval(`!!(${offer})`)) {
-      await store.click(offer);
-      await sleep(1000);
+    if (await store.eval(covered)) {
+      await pressButton(b, '^(No usar Chrome|No, gracias|No thanks|Don.t (use|switch).*)$', 8);
+      await until(() => store.eval(`!(${covered})`), { what: 'the offer to go away' });
     }
     await store.click(button);
     // The browser itself asks; no page can answer for the user.
