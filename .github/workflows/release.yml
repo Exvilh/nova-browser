@@ -1,0 +1,80 @@
+# Looks for new versions of the engine and uBlock Origin, and publishes NOVA only if
+# everything passes. Needs the secret NOVA_UPDATE_KEY (contents of
+# .secrets/update-ed25519.pem) and `updateFeed` set in nova.config.json.
+name: Release
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      current:
+        description: Publish the version in package.json, without looking for updates
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      NOVA_RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/v{version}/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm ci
+      - name: Update key
+        env:
+          KEY: ${{ secrets.NOVA_UPDATE_KEY }}
+        run: |
+          if (-not $env:KEY) { throw 'The secret NOVA_UPDATE_KEY is missing.' }
+          New-Item -ItemType Directory -Force .secrets | Out-Null
+          [IO.File]::WriteAllText("$PWD\.secrets\update-ed25519.pem", $env:KEY.Trim() + "`n")
+
+      - name: Update, build, test and package
+        id: update
+        if: ${{ !inputs.current }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/update.mjs --apply
+
+      - name: Build, test and package this version
+        id: current
+        if: ${{ inputs.current }}
+        run: |
+          foreach ($script in 'fetch-engine', 'build', 'package') {
+            node "tools/$script.mjs"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Remove the key
+        if: always()
+        run: if (Test-Path .secrets) { Remove-Item -Recurse -Force .secrets }
+
+      - name: Publish
+        if: ${{ steps.update.outputs.version || steps.current.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.update.outputs.version || steps.current.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git config user.name 'nova-release'
+          git config user.email 'nova-release@users.noreply.github.com'
+          git add engine.lock.json branding/engine-logos.json package.json package-lock.json docs/CHANGELOG.md
+          git diff --cached --quiet
+          if ($LASTEXITCODE) {
+            git commit -m "NOVA $env:V"
+            git push
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          gh release create "v$env:V" (Get-ChildItem dist/release -File).FullName --target (git rev-parse HEAD) --title "NOVA $env:V" --notes-file docs/CHANGELOG.md
+          if ($LASTEXITCODE) { exit 1 }

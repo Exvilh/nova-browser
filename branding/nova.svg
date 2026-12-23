@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16324f"/>
+      <stop offset="1" stop-color="#07121f"/>
+    </linearGradient>
+    <radialGradient id="corona" cx="0.7" cy="0.26" r="0.86">
+      <stop offset="0" stop-color="#fff6df"/>
+      <stop offset="0.18" stop-color="#ffc766"/>
+      <stop offset="0.46" stop-color="#ff7a4a"/>
+      <stop offset="0.78" stop-color="#5fb6d9"/>
+      <stop offset="1" stop-color="#2b6f97"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.75"/>
+      <stop offset="0.4" stop-color="#fff" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.3"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="58" fill="url(#sky)"/>
+  <circle cx="128" cy="128" r="82" fill="url(#corona)"/>
+  <circle cx="112" cy="146" r="62" fill="#07121f"/>
+  <circle cx="183" cy="75" r="13" fill="#fffaf0"/>
+  <rect x="10.500" y="10.500" width="235" height="235" rx="55.500" fill="none" stroke="url(#edge)" stroke-width="5"/>
+</svg>

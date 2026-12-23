@@ -1,0 +1,22 @@
+{
+  "chromium": "159.0.8154.112",
+  "engine": {
+    "name": "Helium",
+    "repository": "imputnet/helium-windows",
+    "source": "https://github.com/imputnet/helium",
+    "license": "GPL-3.0-only",
+    "version": "0.23.4.1",
+    "asset": "helium_0.23.4.1_x64-windows.zip",
+    "folder": "helium_0.23.4.1_x64-windows",
+    "sha256": "62efd7189eb74c92493050660934dfdd51e1bd83a2343a3f3d38e5eebaacbb25",
+    "signer": "imput LLC"
+  },
+  "ublock": {
+    "name": "uBlock Origin",
+    "repository": "gorhill/uBlock",
+    "license": "GPL-3.0",
+    "version": "1.78.2",
+    "asset": "uBlock0_1.78.2.chromium.zip",
+    "sha256": "2473a5c2dea1258df5e509a0ae952d605c970ceaa22170e9e6e3e01fd97a8863"
+  }
+}

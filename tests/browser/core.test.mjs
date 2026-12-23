@@ -1,0 +1,152 @@
+// Start, start page, NOVA Studio, themes, local service and restart, with the real nova.exe.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { path, readJson } from '../../tools/lib.mjs';
+import { IDS, hostStatus, launchNova, page, sleep, until, version } from '../lib/nova.mjs';
+import { sites } from './sites.mjs';
+
+const profile = mkdtempSync(join(tmpdir(), 'nova-core-'));
+let b, tab, web;
+before(async () => {
+  web = await sites();
+  b = await launchNova({ profile });
+});
+after(async () => {
+  if (b.proc.exitCode === null) await b.close();
+  web.close();
+});
+
+const widget = (id) => tab.eval(`chrome.storage.local.get('nova.state').then(s => s['nova.state']?.widgets.find(w => w.id === ${JSON.stringify(id)}) ?? null)`);
+const click = (selector) => tab.eval(`document.querySelector(${JSON.stringify(selector)}).click()`);
+const press = (text) => tab.eval(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(text)}).click()`);
+const centre = (selector) => tab.eval(`(r => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))(document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect())`);
+
+test('the first window opens on the NOVA start page', async () => {
+  const pages = await until(async () => {
+    const list = (await b.targets()).filter((t) => t.type === 'page');
+    return list.length === 1 && list[0].url.startsWith('chrome://newtab') && list;
+  }, { what: 'a single start page' });
+  tab = await b.attach(pages[0].targetId);
+  await until(() => tab.eval('document.querySelectorAll(".widget").length === 4'));
+  assert.equal(await tab.eval('location.href'), page('newtab.html'));
+});
+
+test('the original uBlock Origin and NOVA Dark run; the engine copy is off', async () => {
+  const list = await tab.eval('chrome.management.getAll().then(l => l.map(e => [e.id, e.enabled, e.version]))');
+  const find = (id) => list.find((e) => e[0] === id);
+  assert.deepEqual(find(IDS.ublock).slice(1), [true, readJson(path('engine.lock.json')).ublock.version]);
+  assert.equal(find(IDS['nova-dark'])[1], true);
+  assert.equal(find('blockjmkbacgjkknlgpkjjiijinjdanf')[1], false);
+});
+
+test('the launcher reports real versions and privacy defaults', async () => {
+  const s = await hostStatus(tab);
+  assert.equal(s.nova, version());
+  assert.equal(s.info.chromium, (await b.send('Browser.getVersion')).product.split('/')[1]);
+  const v = s.settings.values;
+  assert.deepEqual([v.httpsOnly, v.dohMode, v.fingerprintNoise, v.layout], [true, 'secure', true, 3]);
+});
+
+test('web pages cannot use the local service', async () => {
+  const { port } = await hostStatus(tab);
+  const evil = await b.open(`${web.url}/plain`);
+  const attempt = (o) => evil.eval(`fetch('http://127.0.0.1:${port}/api/status', ${o}).then(r => 'reached ' + r.type + r.status, () => 'refused')`);
+  assert.equal(await attempt(`{ method: 'POST' }`), 'refused');
+  assert.match(await attempt(`{ method: 'POST', mode: 'no-cors' }`), /refused|opaque/); // sent blind, answered 403
+  assert.equal((await fetch(`http://127.0.0.1:${port}/api/status`, { method: 'POST', headers: { origin: web.url } })).status, 403);
+  await b.send('Target.closeTarget', { targetId: evil.targetId });
+});
+
+test('Studio moves, resizes, undoes and saves', async () => {
+  await click('[aria-label="Abrir NOVA Studio"]');
+  await sleep(600);
+  const cell = await tab.eval('(r => ({ x: r.width / 24, y: r.height / 14 }))(document.querySelector(".board").getBoundingClientRect())');
+  const from = await centre('.widget.clock');
+  await tab.drag(from, { x: from.x + cell.x * 3, y: from.y + cell.y });
+  await until(async () => (await widget('clock'))?.x === 9, { what: 'the clock to move' });
+  assert.equal((await widget('clock')).y, 2);
+
+  await sleep(250);
+  const grip = await centre('.widget.clock .grip');
+  await tab.drag(grip, { x: grip.x - cell.x * 2, y: grip.y + cell.y });
+  await until(async () => (await widget('clock')).w === 10, { what: 'the clock to shrink' });
+  assert.equal((await widget('clock')).h, 4);
+
+  await tab.key('ArrowDown');
+  await until(async () => (await widget('clock')).y === 3, { what: 'the keyboard to move it' });
+  await tab.key('z', 2);
+  await until(async () => (await widget('clock')).y === 2, { what: 'undo' });
+});
+
+test('Studio adds a note and an own picture as wallpaper', async () => {
+  await press('Widgets');
+  await press('Nota');
+  await until(() => tab.eval('!!document.querySelector(".widget.notes")'));
+  await press('Fondo');
+  await tab.chooseFile(path('branding', 'png', '256.png'), () => press('Usar una imagen o un vídeo tuyo'));
+  await until(() => tab.eval('document.querySelector(".wallpaper img")?.naturalWidth === 256'), { what: 'the wallpaper' });
+});
+
+test('a theme exports and comes back in full', async () => {
+  const downloads = mkdtempSync(join(tmpdir(), 'nova-theme-'));
+  await b.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+  await press('Temas');
+  await press('Exportar tema');
+  const file = join(downloads, await until(() => readdirSync(downloads).find((f) => !f.endsWith('.crdownload')), { what: 'the theme file' }));
+  const theme = JSON.parse(readFileSync(file, 'utf8'));
+  assert.equal(theme.format, 'nova-theme');
+  assert.equal(Object.keys(theme.media).length, 1);
+  await press('Grafito');
+  await until(() => tab.eval('!document.querySelector(".wallpaper img")'));
+  await tab.chooseFile(file, () => press('Importar tema'));
+  await until(() => tab.eval('document.querySelector(".wallpaper img")?.naturalWidth === 256'), { what: 'the imported wallpaper' });
+  await press('Listo');
+});
+
+test('changes are still there in a new tab', async () => {
+  const fresh = await b.open('chrome://newtab/');
+  await until(() => fresh.eval('document.querySelector(".wallpaper img")?.naturalWidth === 256 && !!document.querySelector(".widget.notes")'));
+});
+
+test('a private window shows nothing personal', async () => {
+  const { browserContextId } = await b.send('Target.createBrowserContext').catch(() => ({}));
+  await tab.eval('chrome.windows.create({ incognito: true }).then(() => 1)');
+  const target = await until(async () => {
+    for (const t of await b.targets()) {
+      if (t.type !== 'page' || !t.url.startsWith('chrome://newtab')) continue;
+      const s = await b.attach(t.targetId);
+      if (await s.eval('chrome.extension?.inIncognitoContext ?? false').catch(() => false)) return s;
+    }
+  }, { what: 'the private start page' });
+  await until(() => target.eval('document.querySelector("h1")?.textContent === "Ventana privada"'));
+  assert.equal(await target.eval('document.querySelectorAll(".notes, .tile, .wallpaper img").length'), 0);
+  if (browserContextId) await b.send('Target.disposeBrowserContext', { browserContextId }).catch(() => {});
+});
+
+test('a window setting is applied by a restart that keeps the session', async () => {
+  const { port } = await hostStatus(tab);
+  const call = (route, body) => tab.eval(`fetch('http://127.0.0.1:${port}/api/${route}', { method: 'POST', body: '${JSON.stringify(body)}' }).then(r => r.json())`);
+  assert.equal((await call('settings', { layout: 1 })).pending, 1);
+  assert.ok((await tab.eval(`fetch('http://127.0.0.1:${port}/api/settings', { method: 'POST', body: '{"command":"x"}' }).then(r => r.status)`)) === 400);
+  await call('restart', {}).catch(() => {}); // the page goes away with the answer
+  const engines = () => JSON.parse(execFileSync('powershell', ['-NoProfile', '-Command',
+    `ConvertTo-Json @(Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -like '*${profile.split('\\').at(-1)}*' -and $_.CommandLine -notlike '*--type=*' } | ForEach-Object { @{ id = $_.ProcessId; line = $_.CommandLine } })`], { encoding: 'utf8' }) || '[]');
+  const [engine] = await until(() => {
+    const list = [engines()].flat();
+    return list.length === 1 && list[0].line.includes('--restore-last-session') && list;
+  }, { what: 'the restarted engine', timeout: 25000, step: 700 });
+  assert.equal(readJson(join(profile, 'Default', 'Preferences')).helium.browser.layout, 1);
+  assert.equal(b.proc.exitCode, null, 'the launcher stays');
+  await sleep(1500);
+  const gone = new Promise((r) => b.proc.once('exit', r));
+  // Closing the windows ends the engine, and with it the launcher.
+  for (let i = 0; i < 4 && b.proc.exitCode === null; i++) {
+    try { execFileSync('taskkill', ['/PID', String(engine.id)], { stdio: 'ignore' }); } catch { /* already closing */ }
+    await Promise.race([gone, sleep(1500)]);
+  }
+  assert.equal(b.proc.exitCode, 0);
+});

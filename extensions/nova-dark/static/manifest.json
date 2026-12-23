@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "NOVA Dark",
+  "description": "Modo oscuro para cualquier página, calculado en tu equipo.",
+  "version": "0.1.0",
+  "minimum_chrome_version": "140",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_title": "NOVA Dark", "default_popup": "popup.html", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "commands": {
+    "toggle-site": { "suggested_key": { "default": "Alt+Shift+D" }, "description": "Activar o desactivar NOVA Dark en este sitio" }
+  },
+  "permissions": ["storage"],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [
+    { "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_start", "all_frames": true, "match_about_blank": true }
+  ]
+}

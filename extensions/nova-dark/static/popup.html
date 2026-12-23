@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>NOVA Dark</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  body { width: 330px; padding: 16px 18px 18px; background: var(--panel); }
+  h1 { font: 650 16px var(--ui); margin-bottom: 8px; }
+  .site { margin: 0 -6px 8px; padding: 6px 14px; border-radius: 14px; background: var(--hover); }
+  .site .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .actions { display: flex; gap: 8px; padding-top: 10px; }
+  .actions button { padding: 7px 12px; border-radius: 10px; background: var(--hover); }
+  .actions button:hover { background: var(--press); }
+  .row select { width: 192px; }
+</style>
+</head>
+<body>
+<h1>NOVA Dark</h1>
+<label class="row site"><span class="name" id="site-name"></span><input type="checkbox" class="switch" role="switch" id="site"></label>
+<label class="row"><span class="name">En todos los sitios</span><input type="checkbox" class="switch" role="switch" id="enabled"></label>
+<label class="row"><span class="name">Cuándo</span>
+  <select id="when"><option value="system">Con Windows oscuro</option><option value="always">Siempre</option></select></label>
+<label class="row"><span class="name">Brillo</span><input type="range" id="brightness" min="0.7" max="1.300" step="0.05"></label>
+<label class="row"><span class="name">Contraste</span><input type="range" id="contrast" min="0.6" max="1.300" step="0.05"></label>
+<label class="row"><span class="name">Calidez</span><input type="range" id="warmth" min="0" max="1" step="0.05"></label>
+<div class="actions">
+  <button id="reset">Restablecer imagen</button>
+  <button id="forget">Olvidar este sitio</button>
+</div>
+<script type="module" src="popup.js"></script>
+</body>
+</html>

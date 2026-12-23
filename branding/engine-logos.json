@@ -1,0 +1,11 @@
+{
+  "engine": "0.23.4.1",
+  "files": {
+    "chrome_100_percent.pak": { "697": "png/mono-16.png", "13303": "png/32.png", "13305": "png/16.png" },
+    "chrome_200_percent.pak": { "697": "png/mono-32.png", "13303": "png/64.png", "13305": "png/32.png" },
+    "resources.pak": {
+      "13152": "png/256.png", "13154": "nova.svg", "13187": "png/16.png",
+      "13188": "png/24.png", "13189": "png/64.png", "13190": "png/128.png", "39801": "png/128.png"
+    }
+  }
+}

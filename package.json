@@ -1,0 +1,28 @@
+{
+  "name": "nova-browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "engine": "node tools/fetch-engine.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test:browser": "node tests/browser/run.mjs",
+    "test:installer": "node --test tests/installer.test.mjs",
+    "package": "node tools/package.mjs",
+    "update:check": "node tools/update.mjs --check"
+  },
+  "dependencies": {
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "pe-library": "^2.0.3",
+    "resedit": "^3.1.1",
+    "typescript": "^7.1.2"
+  }
+}

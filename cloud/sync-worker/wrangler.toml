@@ -1,0 +1,16 @@
+name = "nova-sync"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+QUOTA_BYTES = "104857600"
+
+# npx wrangler d1 create nova-sync   -> paste the id here
+[[d1_databases]]
+binding = "DB"
+database_name = "nova-sync"
+database_id = "REPLACE_WITH_YOUR_DATABASE_ID"
+
+# Secrets, set with `npx wrangler secret put <name>`:
+#   PEPPER       long random text
+#   INVITE_CODE  code needed to create accounts

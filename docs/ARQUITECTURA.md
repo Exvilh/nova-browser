@@ -1,0 +1,50 @@
+# Arquitectura y decisiones
+
+## Piezas
+
+```
+NOVA-Setup.exe ─ instala ─▶ nova.exe (apps/launcher, Rust)
+                              │  prepara el perfil, API local, actualizaciones
+                              ▼
+                            engine/chrome.exe (Chromium de Helium, con la marca cambiada)
+                              ├─ uBlock Origin (original)
+                              ├─ NOVA Dark     (extensions/nova-dark)
+                              └─ NOVA          (extensions/nova: inicio, Studio, centro, Sync)
+                                    │ solo datos cifrados
+                                    ▼
+                            cloud/sync-worker (Cloudflare Workers + D1, tuyo)
+```
+
+Una instalación contiene `nova.exe`, `current.json` y `versions/<versión>/` con motor, extensiones, lanzador y `nova.json`.
+
+## Bases elegidas
+
+| Base | Decisión | Motivo |
+|---|---|---|
+| [Helium](https://github.com/imputnet/helium) (GPL-3.0) | **Windows** | Parte de ungoogled-chromium, conserva Manifest V2 (necesario para uBlock Origin completo), publica binarios firmados y sigue de cerca a Chromium |
+| [Bare Browser](https://github.com/BareBrowser/bare-browser) (BSD-3) | **Android** | Misma versión de Chromium, extensiones de escritorio y uBlock Origin; activo |
+| [Cromite](https://github.com/uazo/cromite) (GPL-3.0) | Descartado | Cuando se revisó (diciembre de 2026), su última versión era Chromium 153, seis por detrás |
+| Electron | Descartado | El encargo lo excluye; además no es un navegador completo |
+
+## Decisiones que conviene conocer
+
+**Lanzador aparte.** Chromium no deja que una extensión cambie el DNS, el modo solo HTTPS o el tema de la ventana. `nova.exe` lo hace al arrancar y ofrece una API en `127.0.0.1:47811-47820`. La API solo acepta `POST`, comprueba `Host` y `Origin`, y exige que la conexión venga del proceso del motor que el propio lanzador inició.
+
+**Primer arranque.** Se abre el motor sin ventana, a través de una tubería privada, para dejar listo uBlock Origin. Después se abre la ventana con una página en blanco que NOVA cambia por la de inicio o por el enlace pedido cuando las extensiones ya funcionan.
+
+**Listas de uBlock Origin.** uBlock no bloquea nada hasta haber cargado todas sus listas. Si el servidor de una lista regional no responde, NOVA la aparta (`nova-lists-aside` en el perfil) y la vuelve a añadir cuando responda. NOVA añade una sola excepción, `@@||play.google.com/log^$xhr,domain=consent.google.com`: sin ella, el aviso de cookies de Google no deja pasar a Chrome Web Store.
+
+**Tienda.** Las peticiones de instalación y actualización de extensiones pasan por el lanzador, que habla directamente con Google. No intervienen servidores de Helium ni de NOVA.
+
+**Actualizaciones.** El canal es un JSON con su firma Ed25519, y la clave pública viaja dentro de cada versión. El lanzador lo consulta un minuto después de arrancar y cada seis horas; comprueba firma, versión y hash, y descomprime la versión nueva junto a la actual. Se usa desde el siguiente arranque, a prueba. Si el motor no arranca o falla en los primeros 20 segundos, vuelve la versión anterior y no se reintenta la que falló.
+
+**Versiones de la base.** `tools/update.mjs` compara con lo publicado por Google, Helium y uBlock, y consulta fallos conocidos en [osv.dev](https://osv.dev/). Al actualizar comprueba hash y firma digital de imput, localiza los logotipos por contenido, construye, pasa todas las pruebas y firma. Si algo falla, restaura las versiones anteriores del proyecto.
+
+**Servidor de sincronización.** Se comparó Supabase con Cloudflare. Supabase [pausa los proyectos gratuitos inactivos](https://supabase.com/pricing); Workers con [D1](https://developers.cloudflare.com/d1/platform/pricing/) no, y el servidor solo tiene que guardar bloques cifrados.
+
+## Seguridad
+
+- No se desactivan el sandbox, el aislamiento de sitios ni ninguna otra protección de Chromium.
+- Solo se cambian recursos del motor (textos, iconos, información de versión). El código es el que publica Helium.
+- Cambiar los recursos invalida la firma digital de imput en los ejecutables. NOVA no tiene certificado propio.
+- No hay Google Safe Browsing. uBlock Origin incluye listas de sitios maliciosos, que cubren menos.
