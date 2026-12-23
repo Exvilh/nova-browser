@@ -14,7 +14,7 @@ const wanted = process.argv.slice(2);
 const files = readdirSync(path('tests', 'browser')).filter((f) => f.endsWith('.test.mjs') && (!wanted.length || wanted.includes(f.split('.')[0])));
 
 // Profiles go here, and away at the end.
-const temp = mkdtempSync(join(tmpdir(), 'nova-tests-'));
+const temp = mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), 'nova-tests-'));
 const started = Date.now();
 const results = await Promise.all(files.map((file) => new Promise((done) => {
   const t0 = Date.now();

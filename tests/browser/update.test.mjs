@@ -30,7 +30,10 @@ function makeVersion(dir, v) {
     mkdirSync(join(dir, sub));
     for (const e of readdirSync(join(from, sub), { withFileTypes: true })) {
       if (e.isDirectory()) link(join(sub, e.name));
-      else linkSync(join(from, sub, e.name), join(dir, sub, e.name));
+      else {
+        try { linkSync(join(from, sub, e.name), join(dir, sub, e.name)); }
+        catch { copyFileSync(join(from, sub, e.name), join(dir, sub, e.name)); } // another drive
+      }
     }
   };
   link('engine');

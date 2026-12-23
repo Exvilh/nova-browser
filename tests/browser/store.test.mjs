@@ -48,9 +48,22 @@ test('an extension installs from the Chrome Web Store', async () => {
   });
   await sleep(1500);
   assert.match(await store.eval(`${button}.textContent`), /NOVA/);
-  await store.click(button);
-  // The browser itself asks; no page can answer for the user.
-  await pressButton(b, '^(A.adir extensi.n|Add extension)$');
+  // Google may offer its own browser on top of the page.
+  const offer = `[...document.querySelectorAll('button')].find(b => b.offsetWidth && /^(No usar Chrome|No, gracias|Don.t switch|No thanks)$/i.test(b.textContent.trim()))`;
+  for (let attempt = 1; ; attempt++) {
+    if (await store.eval(`!!(${offer})`)) {
+      await store.click(offer);
+      await sleep(1000);
+    }
+    await store.click(button);
+    // The browser itself asks; no page can answer for the user.
+    try {
+      await pressButton(b, '^(A.adir extensi.n|Add extension)$', 8);
+      break;
+    } catch (e) {
+      if (attempt === 3) throw e;
+    }
+  }
   const info = await until(() => hub.eval(`chrome.management.get('${EXTENSION}').then(e => ({ enabled: e.enabled, type: e.installType, update: e.updateUrl }), () => null)`), { what: 'the installed extension', timeout: 15000, step: 500 });
   assert.equal(info.type, 'normal');
   assert.equal(info.enabled, true);
