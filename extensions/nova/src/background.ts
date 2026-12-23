@@ -31,7 +31,16 @@ async function fixFirstTabs() {
   const blank = tabs.find((t) => t.url === 'about:blank' && t.index === 0);
   if (blank) {
     // Pages that started the browser were held back until now.
-    const { opening } = await host<{ opening: number }>('ready').catch(() => ({ opening: 0 }));
+    // A busy computer may not answer in time at first; giving up would lose them.
+    let opening = 0;
+    for (let i = 0; i < 10; i++) {
+      try {
+        ({ opening } = await host<{ opening: number }>('ready'));
+        break;
+      } catch {
+        await new Promise((r) => setTimeout(r, 300));
+      }
+    }
     let count = tabs.length;
     for (let i = 0; opening && count < 2 && i < 300; i++) {
       await new Promise((r) => setTimeout(r, 50));
