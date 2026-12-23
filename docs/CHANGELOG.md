@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.1.1
+
+- Primera versión publicada, con canal de actualizaciones.
+- NOVA Studio: elegir una sección justo después de añadir un widget ya no te devuelve a «Widgets».
+
 ## 0.1.0
 
 Primera versión funcional para Windows.

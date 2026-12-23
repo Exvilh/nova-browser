@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { SCENES } from './backdrop';
 import { Color, Row, Select, Slider, Toggle, pickFile } from './controls';
 import { type HostStatus, fromArgb, host, toArgb } from './host';
@@ -27,7 +27,8 @@ export function Studio(p: Props) {
   const [tab, setTab] = useState<Tab>('Fondo');
   const [message, setMessage] = useState('');
   const say = (e: unknown) => setMessage(e instanceof Error ? e.message : String(e));
-  useEffect(() => {
+  // Before painting: later, it would undo a click on another section.
+  useLayoutEffect(() => {
     if (p.widget) setTab('Widgets');
   }, [p.widget?.id]);
   useEffect(() => {

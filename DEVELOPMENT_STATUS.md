@@ -1,6 +1,6 @@
 # Estado del desarrollo
 
-Actualizado el 23 de diciembre de 2026. Versión 0.1.0, Chromium 159.0.8154.112.
+Actualizado el 23 de diciembre de 2026. Versión 0.1.1, Chromium 159.0.8154.112.
 
 **Resumen:** NOVA para Windows funciona, se instala y supera sus pruebas. Usa el motor compilado por Helium; **NOVA no ha compilado Chromium**. No hay aplicación para Android. El código, el instalador y el canal de actualizaciones están en [GitHub](https://github.com/Exvilh/nova-browser). El servidor de sincronización no está desplegado.
 
@@ -27,7 +27,7 @@ Ejecutadas en un solo equipo (Windows 11 Pro, i5-12400F, 32 GB, RTX 4060 Ti). No
 |---|---|---|
 | Unidades (Node) | 33 de 33 | Cifrado y servidor de sincronización, fusión de marcadores, temas, NOVA Dark, cambio de marca, herramienta de actualización |
 | Lanzador (Rust) | 19 de 19 | API local, perfiles, versiones y vuelta atrás, firmas, accesos directos |
-| Interfaz | 10 de 10 | Página de inicio, Studio, temas, ventana privada, reinicio |
+| Interfaz | 11 de 11 | Página de inicio, Studio, temas, ventana privada, reinicio |
 | Privacidad | 6 de 6 | Bloqueo de anuncios, NOVA Dark, permisos, suspensión de pestañas |
 | Arranque | 2 de 2 | Abrir con un enlace; reinicio de Chromium |
 | Tienda | 2 de 2 | Carga de sitios reales; instalar una extensión de Chrome Web Store |

@@ -92,6 +92,22 @@ test('Studio adds a note and an own picture as wallpaper', async () => {
   await until(() => tab.eval('document.querySelector(".wallpaper img")?.naturalWidth === 256'), { what: 'the wallpaper' });
 });
 
+test('choosing a section right after adding a widget is respected', async () => {
+  const state = await tab.eval(`(async () => {
+    const button = (t) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t);
+    const frame = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+    button('Widgets').click();
+    while (!button('Nota')) await frame();
+    const notes = document.querySelectorAll('.widget.notes').length;
+    button('Nota').click();
+    while (document.querySelectorAll('.widget.notes').length === notes) await frame();
+    button('Fondo').click();
+    await new Promise(r => setTimeout(r, 500));
+    return document.querySelector('[role=tab][aria-selected=true]').textContent;
+  })()`);
+  assert.equal(state, 'Fondo');
+});
+
 test('a theme exports and comes back in full', async () => {
   const downloads = mkdtempSync(join(tmpdir(), 'nova-theme-'));
   await b.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });

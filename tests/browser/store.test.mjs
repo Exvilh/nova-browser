@@ -1,10 +1,11 @@
 // Chrome Web Store through NOVA's local proxy, and real sites. Needs internet.
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { launchNova, page, pressButton, sleep, until } from '../lib/nova.mjs';
+import { captureWindow, launchNova, page, pressButton, sleep, until } from '../lib/nova.mjs';
+import { path } from '../../tools/lib.mjs';
 
 const EXTENSION = 'ddkjiahejlhfcafbddmgiahcphecmpfh'; // uBlock Origin Lite
 let b, hub;
@@ -49,7 +50,7 @@ test('an extension installs from the Chrome Web Store', async () => {
   await sleep(1500);
   assert.match(await store.eval(`${button}.textContent`), /NOVA/);
   // Google may offer its own browser on top of the page.
-  const offer = `[...document.querySelectorAll('button')].find(b => b.offsetWidth && /^(No usar Chrome|No, gracias|Don.t switch|No thanks)$/i.test(b.textContent.trim()))`;
+  const offer = `[...document.querySelectorAll('button')].find(b => b.offsetWidth && /^(No usar Chrome|No, gracias|Don.t switch|No thanks)$/i.test((b.ariaLabel || b.textContent).trim()))`;
   for (let attempt = 1; ; attempt++) {
     if (await store.eval(`!!(${offer})`)) {
       await store.click(offer);
@@ -61,7 +62,12 @@ test('an extension installs from the Chrome Web Store', async () => {
       await pressButton(b, '^(A.adir extensi.n|Add extension)$', 8);
       break;
     } catch (e) {
-      if (attempt === 3) throw e;
+      if (attempt < 3) continue;
+      mkdirSync(path('tests', 'output'), { recursive: true });
+      const { data } = await store.send('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(path('tests', 'output', 'store.png'), Buffer.from(data, 'base64'));
+      captureWindow(b, path('tests', 'output', 'store-window.png'));
+      throw e;
     }
   }
   const info = await until(() => hub.eval(`chrome.management.get('${EXTENSION}').then(e => ({ enabled: e.enabled, type: e.installType, update: e.updateUrl }), () => null)`), { what: 'the installed extension', timeout: 15000, step: 500 });
