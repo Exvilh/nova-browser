@@ -53,7 +53,7 @@ npm run build
 | `npm test` | Cifrado, sincronización, marcadores, modo oscuro, temas, actualización |
 | `npm run test:browser` | Abre el navegador real: interfaz, privacidad, tienda, sincronización entre dos equipos, reinicios, actualización y vuelta atrás. Necesita Internet |
 | `npm run test:installer` | Instala, usa y desinstala. Se omite si NOVA ya está instalado |
-| `npm run package` | Pasa todas las pruebas y solo entonces crea y firma la versión en `dist\release` |
+| `npm run package` | Pasa todas las pruebas y solo entonces crea la versión en `dist\release`. Si hay canal configurado, la firma |
 | `npm run update:check` | Busca versiones nuevas del motor y de uBlock Origin y fallos conocidos en las bibliotecas |
 
 Las pruebas del lanzador se ejecutan con `cargo test --release` en `apps\launcher`.

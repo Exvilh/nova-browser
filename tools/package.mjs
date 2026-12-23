@@ -49,13 +49,14 @@ const sums = Object.fromEntries(await Promise.all([zip, setup, dark].map(async (
 writeFileSync(join(out, 'SHA256SUMS.txt'), Object.entries(sums).map(([f, h]) => `${h}  ${f.slice(out.length + 1)}\n`).join(''));
 
 const keyFile = path('.secrets', 'update-ed25519.pem');
-if (local || !existsSync(keyFile)) {
-  console.log(local ? '- not signed: tests were not run' : '- not signed: the update key is not on this computer');
+const channel = process.env.NOVA_RELEASE_URL ?? info.updateFeed.replace(/[^/]*$/, '');
+if (local || !existsSync(keyFile) || !channel) {
+  console.log(`- no update feed: ${local ? 'tests were not run' : !channel ? 'updateFeed is empty in nova.config.json' : 'the update key is not on this computer'}`);
 } else {
   const key = createPrivateKey(readFileSync(keyFile));
   const publicKey = createPublicKey(key).export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64');
   if (publicKey !== readJson(path('branding', 'ids.json')).updateKey) throw new Error('The update key does not match branding/ids.json.');
-  const base = (process.env.NOVA_RELEASE_URL ?? info.updateFeed.replace(/[^/]*$/, '')).replaceAll('{version}', v).replace(/\/?$/, '/');
+  const base = channel.replaceAll('{version}', v).replace(/\/?$/, '/');
   const notes = existsSync(path('docs', 'CHANGELOG.md')) ? readFileSync(path('docs', 'CHANGELOG.md'), 'utf8').split(/^## /m)[1]?.split('\n').slice(1).join('\n').trim() : '';
   const feed = JSON.stringify({ version: v, chromium: info.chromium, ublock: info.ublock, url: `${base}nova-${v}-win64.zip`, sha256: sums[zip], size: statSync(zip).size, notes }, null, 2);
   writeFileSync(join(out, 'stable.json'), feed);

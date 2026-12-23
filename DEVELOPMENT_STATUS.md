@@ -1,0 +1,85 @@
+# Estado del desarrollo
+
+Actualizado el 23 de diciembre de 2026. Versión 0.1.0, Chromium 159.0.8154.112.
+
+**Resumen:** NOVA para Windows funciona, se instala y supera sus pruebas. Usa el motor compilado por Helium; **NOVA no ha compilado Chromium**. No hay aplicación para Android. Nada está publicado: ni el instalador, ni el canal de actualizaciones, ni el servidor de sincronización.
+
+## Fases
+
+| Fase | Estado | Detalle |
+|---|---|---|
+| 1. Windows funcional | Hecha | Sobre los binarios de Helium 0.23.4.1. Falta compilar desde el código |
+| 2. Liquid Glass y NOVA Studio | Hecha en la página de inicio y las páginas de NOVA | La barra, las pestañas y los menús son los de Helium, con ajustes de color y disposición. El vidrio y la barra flotante en la ventana exigen compilar Chromium |
+| 3. uBlock Origin y NOVA Dark | Hecha | uBlock Origin 1.78.2 original y NOVA Dark propio |
+| 4. Privacidad y optimización | Hecha | Ver límites |
+| 5. Extensiones | Hecha en Windows | Instalación desde Chrome Web Store probada. Actualización automática de extensiones, sin comprobar |
+| 6. NOVA Sync | Código hecho y probado en local | Falta desplegar el servidor. Sin contraseñas |
+| 7. Android | Solo análisis | Base elegida y pasos en [docs/ANDROID.md](docs/ANDROID.md) |
+| 8. Actualizaciones | Hecho y probado en local | Falta publicar el canal. El flujo de GitHub no se ha ejecutado nunca |
+
+## Pruebas
+
+Ejecutadas en un solo equipo (Windows 11 Pro, i5-12400F, 32 GB, RTX 4060 Ti). No se ha probado en Windows 10.
+
+Última ejecución completa: `npm run package`, 23 de diciembre de 2026, sin fallos.
+
+| Conjunto | Resultado | Qué comprueba |
+|---|---|---|
+| Unidades (Node) | 33 de 33 | Cifrado y servidor de sincronización, fusión de marcadores, temas, NOVA Dark, cambio de marca, herramienta de actualización |
+| Lanzador (Rust) | 19 de 19 | API local, perfiles, versiones y vuelta atrás, firmas, accesos directos |
+| Interfaz | 10 de 10 | Página de inicio, Studio, temas, ventana privada, reinicio |
+| Privacidad | 6 de 6 | Bloqueo de anuncios, NOVA Dark, permisos, suspensión de pestañas |
+| Arranque | 2 de 2 | Abrir con un enlace; reinicio de Chromium |
+| Tienda | 2 de 2 | Carga de sitios reales; instalar una extensión de Chrome Web Store |
+| Sincronización | 5 de 5 | Dos navegadores reales con el código del servidor en local |
+| Actualización | 2 de 2 | Firma y hash alterados, instalación, vuelta atrás si el motor falla, actualización automática |
+| Instalador | 1 de 1 | Instalar, usar, reparar y desinstalar |
+
+Aparte, a mano:
+
+- **Actualización completa de la base**: en una copia del proyecto con Helium 0.23.3.1, `tools/update.mjs --apply` encontró la 0.23.4.1, la verificó, construyó, pasó todas las pruebas y firmó NOVA 0.1.1 en 202 segundos.
+- Las listas de uBlock Origin apartadas vuelven cuando su servidor responde.
+- Bibliotecas incluidas: 131 consultadas en osv.dev, ninguna con fallos conocidos (se actualizaron `zip` y `ed25519-dalek`, que los tenían).
+
+## Rendimiento medido
+
+Con `node tools/measure.mjs`, en el mismo equipo. Son datos de una sola máquina, sin comparación con otros navegadores.
+
+| Medida | Resultado |
+|---|---|
+| Primer arranque con perfil nuevo | 8,2 s. Unos 6 s son la espera a la lista de AdGuard que hoy no responde |
+| Arranques siguientes, hasta poder escribir | 0,66 s (mediana de 5) |
+| Reposo, 30 s después de arrancar | 0,1 % de un núcleo; 391 MB de memoria privada en 10 procesos |
+| Primeros 20 s tras arrancar | Hasta un 15 % de un núcleo, mientras cargan extensiones y listas |
+| Imagen | 163 fotogramas por segundo; composición, dibujo, vídeo y WebGL por GPU |
+| Red | HTTP/3 activo |
+
+## Límites conocidos
+
+**Seguridad y privacidad**
+
+- Google ya distribuye Chromium 159.0.8154.113 y Helium sigue en la 159.0.8154.112. NOVA depende de que Helium publique cada corrección.
+- Mientras no haya canal de actualizaciones, las instalaciones no reciben correcciones. Security Center lo avisa.
+- Sin certificado de firma de código: SmartScreen puede avisar, y el cambio de marca invalida la firma original de los ejecutables. Puede afectar a servicios de vídeo que exigen Widevine verificado; no se ha comprobado.
+- No hay Google Safe Browsing.
+- uBlock Origin tarda en torno a un segundo en estar listo al abrir el navegador. NOVA retiene las páginas del arranque, pero las pestañas restauradas de la sesión anterior pueden empezar a cargar antes.
+- Las consultas del lanzador (tienda, actualizaciones) usan el DNS del sistema, no el cifrado.
+- El cifrado de NOVA Sync no tiene auditoría externa.
+
+**Funciones**
+
+- Las contraseñas no se guardan ni se sincronizan: Helium desactiva ese gestor.
+- Las páginas internas muestran `helium://` en la barra de direcciones.
+- Las extensiones de terceros que cambian la pestaña nueva no sustituyen a la de NOVA.
+- El historial de otros equipos se consulta aparte; no se mezcla con el local.
+- Las listas regionales de uBlock Origin cuyo servidor no responde se apartan hasta que vuelve. Hoy ocurre con la lista española de AdGuard (`filters.adtidy.org`).
+- El bloqueo de anuncios no actúa sobre la propia Chrome Web Store, porque Chromium no permite extensiones allí.
+
+## Qué falta, por orden
+
+1. Publicar el repositorio y el canal de actualizaciones. Es lo más importante: sin él no llegan correcciones de seguridad.
+2. Desplegar el servidor de NOVA Sync.
+3. Compilar Chromium: requiere instalar Visual Studio 2026 y su SDK con permisos de administrador. Permite el vidrio nativo, la barra flotante y `nova://`.
+4. Certificado de firma de código (de pago).
+5. Android: requiere una máquina Linux con más memoria y un teléfono ARM.
+6. Probar en Windows 10 y en más equipos.
