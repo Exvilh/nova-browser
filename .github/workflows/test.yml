@@ -1,0 +1,58 @@
+# Builds NOVA on a clean Windows and tests it, installer included. Uses no secrets.
+name: Test
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: cargo test --release
+        working-directory: apps/launcher
+
+  browser:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [core privacy, relaunch sync, store, update, installer]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm run engine
+      - run: npm run build
+      - name: Test ${{ matrix.part }}
+        shell: pwsh
+        run: |
+          if ('${{ matrix.part }}' -eq 'installer') {
+            node tools/package.mjs --unsigned
+            if ($LASTEXITCODE) { exit 1 }
+            node --test --test-force-exit tests/installer.test.mjs
+          } else {
+            node tests/browser/run.mjs ${{ matrix.part }}
+          }
+          exit $LASTEXITCODE
