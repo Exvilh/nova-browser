@@ -79,14 +79,3 @@ jobs:
           path: tests/output
           if-no-files-found: ignore
           retention-days: 7
-      - name: Pictures in the log (temporary)
-        if: ${{ always() && matrix.part == 'bar' }}
-        shell: pwsh
-        run: |
-          Add-Type -AssemblyName System.Drawing
-          Get-ChildItem tests/output -Filter *.png | ForEach-Object {
-            $i = [Drawing.Image]::FromFile($_.FullName); $m = New-Object IO.MemoryStream
-            $i.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
-            "PIC $($_.Name)"
-            [regex]::Matches([Convert]::ToBase64String($m.ToArray()), '.{1,4000}') | ForEach-Object { "B64 $($_.Value)" }
-          }

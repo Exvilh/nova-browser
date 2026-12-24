@@ -35,6 +35,12 @@ async function find(s, className) {
   return [(model.border[0] + model.border[2]) / 2, (model.border[1] + model.border[5]) / 2];
 }
 
+/** A key as the keyboard sends it, with the character that it writes. */
+const press = async (key, windowsVirtualKeyCode, text = key) => {
+  await tab.send('Input.dispatchKeyEvent', { type: 'keyDown', key, text, windowsVirtualKeyCode });
+  await tab.send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode });
+};
+
 before(async () => {
   mkdirSync(out, { recursive: true });
   web = await sites();
@@ -60,15 +66,18 @@ test('it floats over the start page and over sites', async () => {
 });
 
 test('the address goes where it says, and the page does not see the keys', async () => {
+  await press('a', 65);
+  assert.deepEqual(await tab.eval('keys.splice(0)'), ['a'], 'the page does see the keys pressed in it');
   await click(tab, ...(await find(tab, 'on')));
   await until(() => find(tab, 'typing'), { what: 'the address field' });
   await sleep(1200);
-  await tab.send('Input.insertText', { text: `${web.url.replace('http://', '')}/plain` });
+  await tab.send('Input.insertText', { text: `${web.url.replace('http://', '')}/plai` });
+  await press('n', 78);
   await sleep(700);
   await picture('typing');
   assert.deepEqual(await tab.eval('keys'), []);
   assert.equal(await tab.eval(`document.querySelector('nova-bar').shadowRoot`), null);
-  await tab.key('Enter');
+  await press('Enter', 13, '\r');
   await until(() => tab.eval('location.pathname === "/plain"'), { what: 'the page asked for' });
 });
 

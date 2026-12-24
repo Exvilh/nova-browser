@@ -1,6 +1,6 @@
 # Estado del desarrollo
 
-Actualizado el 24 de diciembre de 2026. Versión 0.1.3, Chromium 159.0.8154.112.
+Actualizado el 24 de diciembre de 2026. Versión 0.1.4, Chromium 159.0.8154.112.
 
 **Resumen:** NOVA para Windows funciona, se instala y supera sus pruebas. Usa el motor compilado por Helium; **NOVA no ha compilado Chromium**. No hay aplicación para Android. El código, el instalador y el canal de actualizaciones están en [GitHub](https://github.com/Exvilh/nova-browser). El servidor de sincronización no está desplegado.
 
@@ -16,6 +16,15 @@ Actualizado el 24 de diciembre de 2026. Versión 0.1.3, Chromium 159.0.8154.112.
 | 6. NOVA Sync | Código hecho y probado en local | Falta desplegar el servidor. Sin contraseñas |
 | 7. Android | Solo análisis | Base elegida y pasos en [docs/ANDROID.md](docs/ANDROID.md) |
 | 8. Actualizaciones | Canal publicado | La publicación automática en GitHub no se ha probado: necesita el secreto `NOVA_UPDATE_KEY` |
+
+## 0.1.4
+
+La barra flotante (`extensions/nova/src/bar.ts`) se dibuja dentro de cada página, porque el cristal solo puede deformar lo que está en la misma página. El motor esconde su barra con su modo «zen».
+
+- Vive en un árbol cerrado. Lo que se escribe va en un marco de la extensión (`field.html`), así que la página no recibe las teclas. Lo comprueba `tests/browser/bar.test.mjs`.
+- Una página puede dibujar una barra parecida. La dirección de fiar es la de la barra del motor, que sale en el borde de arriba.
+- No aparece en las páginas `chrome://`, la tienda de extensiones ni las páginas de error: allí queda la barra del motor.
+- Puede tapar algo que el sitio tenga fijo en ese borde. Por eso va abajo si no se elige otra cosa.
 
 ## 0.1.3
 

@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.1.4
+
+- **Barra flotante de cristal.** Las pestañas y la dirección flotan sobre la página en una sola fila, y el cristal desenfoca y deforma lo que tiene debajo. Al bajar por la página se encoge hasta el nombre del sitio. En NOVA Studio › Ventana se elige si va abajo o arriba, o se desactiva.
+- La barra completa del navegador, con el menú y los botones de la ventana, aparece al llevar el ratón al borde de arriba.
+
 ## 0.1.3
 
 - **Ventana propia, inspirada en Safari y en Liquid Glass.** La barra de direcciones, las pestañas y los botones son cápsulas de cristal que toman los colores de tu fondo. Se puede desactivar en NOVA Studio › Ventana.
