@@ -73,8 +73,11 @@ test('Studio moves, resizes, undoes and saves', async () => {
 
   await sleep(250);
   const grip = await centre('.widget.clock .grip');
+  const under = await tab.eval(`document.elementFromPoint(${grip.x}, ${grip.y})?.className`);
   await tab.drag(grip, { x: grip.x - cell.x * 2, y: grip.y + cell.y });
-  await until(async () => (await widget('clock')).w === 10, { what: 'the clock to shrink' });
+  await until(async () => (await widget('clock')).w === 10, { what: 'the clock to shrink' }).catch(async (e) => {
+    throw new Error(`${e.message}: pressed ${JSON.stringify(grip)} on "${under}", saved ${JSON.stringify(await widget('clock'))}, shown ${await tab.eval('document.querySelector(".widget.clock").style.cssText')}`);
+  });
   assert.equal((await widget('clock')).h, 4);
 
   await tab.key('ArrowDown');

@@ -1,6 +1,6 @@
 # Estado del desarrollo
 
-Actualizado el 23 de diciembre de 2026. Versión 0.1.1, Chromium 159.0.8154.112.
+Actualizado el 24 de diciembre de 2026. Versión 0.1.1, Chromium 159.0.8154.112.
 
 **Resumen:** NOVA para Windows funciona, se instala y supera sus pruebas. Usa el motor compilado por Helium; **NOVA no ha compilado Chromium**. No hay aplicación para Android. El código, el instalador y el canal de actualizaciones están en [GitHub](https://github.com/Exvilh/nova-browser). El servidor de sincronización no está desplegado.
 
@@ -37,6 +37,9 @@ Ejecutadas en un solo equipo (Windows 11 Pro, i5-12400F, 32 GB, RTX 4060 Ti). No
 
 Aparte, a mano:
 
+- **Versión publicada**: la [0.1.1](https://github.com/Exvilh/nova-browser/releases/tag/v0.1.1) se descarga sin cuenta y coincide con la que pasó las pruebas. Una copia marcada como 0.0.9 la encontró en GitHub, la descargó, comprobó su firma y arrancó con ella; la descarga e instalación tardaron 11 segundos.
+- **Windows limpio**: los seis grupos de pruebas pasan en GitHub Actions ([ejecución 51420165233](https://github.com/Exvilh/nova-browser/actions/runs/51420165233)) con el código publicado.
+- **Fallo sin explicar**: la prueba que cambia el tamaño de un widget falló una vez en este equipo, con seis navegadores a la vez. No se repitió en doce intentos seguidos. La prueba guarda ahora más datos por si vuelve.
 - **Actualización completa de la base**: en una copia del proyecto con Helium 0.23.3.1, `tools/update.mjs --apply` encontró la 0.23.4.1, la verificó, construyó, pasó todas las pruebas y firmó NOVA 0.1.1 en 202 segundos.
 - Las listas de uBlock Origin apartadas vuelven cuando su servidor responde.
 - Bibliotecas incluidas: 131 consultadas en osv.dev, ninguna con fallos conocidos (se actualizaron `zip` y `ed25519-dalek`, que los tenían).
