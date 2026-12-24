@@ -1,3 +1,4 @@
+import './bar';
 import { render } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Row, Select, Toggle } from './controls';

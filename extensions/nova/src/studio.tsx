@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { SCENES } from './backdrop';
 import { Color, Row, Select, Slider, Toggle, pickFile } from './controls';
 import { type HostStatus, fromArgb, host, toArgb } from './host';
-import { type NovaState, PRESETS, type Shortcut, WIDGETS, type Widget, type WidgetType, safeUrl, uid } from './model';
+import { type NovaState, PRESETS, type Shortcut, WIDGETS, type Widget, type WidgetType, safeUrl, uid, toAddress } from './model';
 import { exportTheme, importTheme, putMedia } from './store';
-import { Icon, toAddress } from './widgets';
+import { Icon } from './widgets';
 
 type Mutate = (fn: (d: NovaState) => void, commit?: boolean) => void;
 
@@ -263,6 +263,8 @@ function ShortcutEditor({ items, onChange, say, nested }: EditorProps & Say) {
 function WindowTab({ say, accent }: Say & { accent: string }) {
   const [status, setStatus] = useState<HostStatus | null>(null);
   const [failed, setFailed] = useState('');
+  const [top, setTop] = useState(false);
+  useEffect(() => void chrome.storage.local.get('barTop').then((s) => setTop(s.barTop === true)), []);
   useEffect(() => {
     host<HostStatus>('status').then(setStatus, (e) => setFailed(e.message));
   }, []);
@@ -274,6 +276,9 @@ function WindowTab({ say, accent }: Say & { accent: string }) {
   const on = (key: string, fallback = true) => v[key] ?? fallback;
   return (
     <>
+      <Toggle label="Barra flotante de cristal" hint="Las pestañas y la dirección flotan sobre la página. Acerca el ratón al borde de arriba para ver la barra completa" value={on('floatingBar', false)} onChange={(x) => set({ floatingBar: x })} />
+      {on('floatingBar', false) && <Select label="Lugar de la barra" value={top ? 1 : 0} options={[[0, 'Abajo, como en iOS'], [1, 'Arriba, como en macOS']]}
+        onChange={(x) => { setTop(x === 1); chrome.storage.local.set({ barTop: x === 1 }); }} />}
       <Select label="Distribución" value={v.layout ?? 0} onChange={(layout) => set({ layout })}
         options={[[3, 'Barra arriba, pestañas debajo'], [1, 'Compacta, en una sola fila'], [0, 'Pestañas arriba'], [2, 'Pestañas en barra lateral']]} />
       {v.layout === 2 && <Toggle label="Barra lateral a la derecha" value={on('tabsOnRight', false)} onChange={(x) => set({ tabsOnRight: x })} />}

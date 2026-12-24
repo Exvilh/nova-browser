@@ -1,3 +1,4 @@
+import './bar';
 import { render } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Backdrop } from './backdrop';

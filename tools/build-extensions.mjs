@@ -4,9 +4,11 @@ import { build } from 'esbuild';
 import { path, readJson, version, writeJson } from './lib.mjs';
 
 const ENTRIES = {
-  nova: ['newtab.tsx', 'hub.tsx', 'background.ts'],
+  nova: ['newtab.tsx', 'hub.tsx', 'background.ts', 'field.ts', 'bar.ts'],
   'nova-dark': ['content.ts', 'background.ts', 'popup.ts'],
 };
+
+const CONTENT = ['content.ts', 'bar.ts'];
 
 export async function buildExtensions(out) {
   const ids = readJson(path('branding', 'ids.json')).extensions;
@@ -17,11 +19,11 @@ export async function buildExtensions(out) {
     cpSync(path('extensions', name, 'static'), target, { recursive: true });
     if (name === 'nova-dark') cpSync(path('extensions', 'nova', 'static', 'base.css'), join(target, 'base.css'));
     for (const size of [16, 32, 48, 128]) cpSync(path('branding', 'png', `${size}.png`), join(target, 'icons', `${size}.png`));
-    const common = { bundle: true, minify: true, target: 'chrome150', legalComments: 'none', outdir: target, jsx: 'automatic', jsxImportSource: 'preact' };
+    const common = { loader: { '.css': 'text' }, bundle: true, minify: true, target: 'chrome150', legalComments: 'none', outdir: target, jsx: 'automatic', jsxImportSource: 'preact' };
     const source = (e) => path('extensions', name, 'src', e);
-    await build({ ...common, format: 'esm', entryPoints: entries.filter((e) => e !== 'content.ts').map(source) });
+    await build({ ...common, format: 'esm', entryPoints: entries.filter((e) => !CONTENT.includes(e)).map(source) });
     // Content scripts are not modules.
-    if (entries.includes('content.ts')) await build({ ...common, format: 'iife', entryPoints: [source('content.ts')] });
+    await build({ ...common, format: 'iife', entryPoints: entries.filter((e) => CONTENT.includes(e)).map(source) });
     const manifest = readJson(join(target, 'manifest.json'));
     writeJson(join(target, 'manifest.json'), { ...manifest, version: version(), key: ids[name].key });
   }

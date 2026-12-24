@@ -1,3 +1,4 @@
+import './bar-host';
 import { host } from './host';
 import { applyPrivacy, getSettings, suspendIdleTabs } from './settings';
 import { syncNow } from './sync/engine';

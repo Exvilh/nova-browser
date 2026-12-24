@@ -100,7 +100,7 @@ test('NOVA carries its shapes, and not a signature that would be false', () => {
 
 test('protected video plays after saying yes to Widevine', { timeout: 200000 }, async () => {
   await plays('first', { asks: true });
-  const start = await b.open('chrome://newtab/');
+  const start = await b.open(page('newtab.html'));
   await b.send('Target.activateTarget', { targetId: start.targetId });
   await sleep(2500);
   console.log(await captureWindow(b, join(out, 'window-first.png')));

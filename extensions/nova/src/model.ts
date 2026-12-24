@@ -183,6 +183,16 @@ function sanitizeProps(type: WidgetType, raw: any): Record<string, any> {
   }
 }
 
+/** An address goes straight there; anything else goes to the user's search engine. */
+export function toAddress(text: string): string {
+  const t = text.trim();
+  if (/\s/.test(t)) return '';
+  if (/^https?:\/\//i.test(t)) return safeUrl(t);
+  if (/^(localhost|(\d{1,3}\.){3}\d{1,3})(:\d+)?(\/.*)?$/i.test(t)) return safeUrl(`http://${t}`);
+  if (/^[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)*\.[\p{L}]{2,}(:\d+)?([/?#].*)?$/u.test(t)) return safeUrl(`https://${t}`);
+  return '';
+}
+
 export function sanitize(raw: any): NovaState {
   const d = defaultState();
   if (!raw || typeof raw !== 'object') return d;

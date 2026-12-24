@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { type HostStatus, host } from './host';
-import { type Shortcut, type Widget, safeUrl, uid } from './model';
+import { type Shortcut, type Widget, safeUrl, uid, toAddress } from './model';
 import { getSettings } from './settings';
 import { mediaUrl } from './store';
 
@@ -76,18 +76,10 @@ function DateLine(_: WidgetProps) {
   return <p class="date">{text}</p>;
 }
 
-/** An address goes straight there; anything else goes to the user's search engine. */
-export function toAddress(text: string): string {
-  const t = text.trim();
-  if (/\s/.test(t)) return '';
-  if (/^https?:\/\//i.test(t)) return safeUrl(t);
-  if (/^(localhost|(\d{1,3}\.){3}\d{1,3})(:\d+)?(\/.*)?$/i.test(t)) return safeUrl(`http://${t}`);
-  if (/^[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)*\.[\p{L}]{2,}(:\d+)?([/?#].*)?$/u.test(t)) return safeUrl(`https://${t}`);
-  return '';
-}
-
 function Search({ editing }: WidgetProps) {
   const [text, setText] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => void (location.hash === '#new' && input.current!.focus()), []);
   const go = (e: Event) => {
     e.preventDefault();
     const query = text.trim();
@@ -99,7 +91,7 @@ function Search({ editing }: WidgetProps) {
   return (
     <form class="search" onSubmit={go}>
       <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.500" cy="8.500" r="5.500" /><path d="m13 13 4 4" /></svg>
-      <input
+      <input ref={input}
         value={text} disabled={editing} onInput={(e) => setText(e.currentTarget.value)}
         placeholder="Buscar o escribir una dirección" aria-label="Buscar o escribir una dirección" autocomplete="off" spellcheck={false}
       />

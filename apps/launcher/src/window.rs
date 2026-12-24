@@ -318,6 +318,11 @@ pub fn prepare(user_data: &Path) {
     if state["glass"].is_null() {
         prefs::set_glass_frame(user_data);
     }
+    // Once, also for profiles made before it existed. After that, the user decides.
+    if state["floated"].is_null() {
+        prefs::float_bar(user_data);
+        state["floated"] = json!(true);
+    }
     let look = prefs::look(user_data);
     if decide(&mut state, &look.theme, look.own_colour) {
         let dark = if look.scheme == 0 { shell::dark_apps() } else { look.scheme == 2 };

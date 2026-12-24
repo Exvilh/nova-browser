@@ -26,6 +26,8 @@ const colours = (other) => `<!doctype html><meta charset="utf-8"><title>colores<
 </script>`;
 const PAGES = {
   '/dark': '<!doctype html><title>oscura</title><style>body { background: #111; color: #eee }</style><div id="own" style="background:#223">propia</div>',
+  '/long': `<!doctype html><meta charset="utf-8"><title>larga</title><style>body { margin: 0; font: 20px/1.6 Georgia } i { display: inline-block; width: 30%; height: 190px; margin: 1%; border-radius: 14px } p { margin: 1% }</style>
+<script>keys = []; addEventListener('keydown', (e) => keys.push(e.key), true)</script>${['#ff5f6d,#ffc371', '#2193b0,#6dd5ed', '#cc2b5e,#753a88', '#11998e,#38ef7d', '#f7971e,#ffd200', '#8e2de2,#4a00e0'].map((c) => `<i style="background:linear-gradient(135deg,${c})"></i>`).join('').repeat(6)}`,
   '/plain': '<!doctype html><title>simple</title><p>hola</p>',
 };
 

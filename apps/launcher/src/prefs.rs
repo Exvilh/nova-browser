@@ -39,6 +39,8 @@ const fn s(name: &'static str, file: File, path: &'static str, kind: Kind) -> Se
 /// Everything the NOVA pages may change. Nothing else is writable.
 const SETTINGS: &[Setting] = &[
     s("layout", File::Profile, "helium.browser.layout", Kind::Int(0, 3)),
+    // The engine hides its own bar, and NOVA draws one over the page (bar.ts).
+    s("floatingBar", File::Profile, "helium.browser.zen_mode", Kind::Bool),
     s("centeredAddressBar", File::Profile, "helium.browser.centered_location_bar", Kind::Bool),
     s("minimalAddressBar", File::Profile, "helium.browser.minimal_location_bar", Kind::Bool),
     s("roundedFrame", File::Profile, "helium.browser.rounded_frame", Kind::Bool),
@@ -234,6 +236,15 @@ pub fn set_glass_frame(user_data: &Path) {
     let _ = edit(&file_path(user_data, File::LocalState), |root| {
         if get_path(root, "helium.browser.ui_density").is_null() {
             set_path(root, "helium.browser.ui_density", json!(1));
+        }
+    });
+}
+
+/// Turns the floating bar on, except where the tabs were moved to the side.
+pub fn float_bar(user_data: &Path) {
+    let _ = edit(&profile_file(user_data), |root| {
+        if get_path(root, "helium.browser.layout").as_i64() != Some(2) {
+            set_path(root, "helium.browser.zen_mode", json!(true));
         }
     });
 }

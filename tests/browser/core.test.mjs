@@ -29,11 +29,11 @@ const centre = (selector) => tab.eval(`(r => ({ x: r.x + r.width / 2, y: r.y + r
 test('the first window opens on the NOVA start page', async () => {
   const pages = await until(async () => {
     const list = (await b.targets()).filter((t) => t.type === 'page');
-    return list.length === 1 && list[0].url.startsWith('chrome://newtab') && list;
+    return list.length === 1 && list[0].url.startsWith(page('newtab.html')) && list;
   }, { what: 'a single start page' });
   tab = await b.attach(pages[0].targetId);
   await until(() => tab.eval('document.querySelectorAll(".widget").length === 3'));
-  assert.equal(await tab.eval('location.href'), page('newtab.html'));
+  assert.equal(await tab.eval('location.origin + location.pathname'), page('newtab.html'));
 });
 
 test('the original uBlock Origin and NOVA Dark run; the engine copy is off', async () => {
@@ -129,7 +129,7 @@ test('a theme exports and comes back in full', async () => {
 });
 
 test('changes are still there in a new tab', async () => {
-  const fresh = await b.open('chrome://newtab/');
+  const fresh = await b.open(page('newtab.html'));
   await until(() => fresh.eval('document.querySelector(".wallpaper img")?.naturalWidth === 256 && !!document.querySelector(".widget.notes")'));
 });
 
@@ -138,7 +138,7 @@ test('a private window shows nothing personal', async () => {
   await tab.eval('chrome.windows.create({ incognito: true }).then(() => 1)');
   const target = await until(async () => {
     for (const t of await b.targets()) {
-      if (t.type !== 'page' || !t.url.startsWith('chrome://newtab')) continue;
+      if (t.type !== 'page' || !t.url.startsWith(page('newtab.html'))) continue;
       const s = await b.attach(t.targetId);
       if (await s.eval('chrome.extension?.inIncognitoContext ?? false').catch(() => false)) return s;
     }

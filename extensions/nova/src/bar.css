@@ -1,0 +1,59 @@
+:host { all: initial; }
+* { box-sizing: border-box; margin: 0; }
+.bar {
+  --ink: #10161d; --soft: #10161db0; --sheen: #ffffff; --body: #ffffff4d; --lit: #ffffff8c; --hover: #0000000f; --shade: #0b1a2c;
+  position: fixed; left: 50%; translate: -50% 0; width: min(1080px, calc(100vw - 28px)); height: 46px;
+  display: flex; gap: 8px; color: var(--ink); font: 500 13px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  pointer-events: none; user-select: none; transition: width .42s cubic-bezier(.22,1,.36,1), height .42s cubic-bezier(.22,1,.36,1);
+}
+.bar.dark { --ink: #f5f8fb; --soft: #f5f8fbb3; --body: #10151c59; --lit: #ffffff2b; --hover: #ffffff17; --shade: #000; }
+.bar.bottom { bottom: 14px; }
+.bar.top { top: 10px; }
+.slab {
+  position: relative; display: flex; align-items: center; height: 100%; padding: 4px; gap: 2px; border-radius: 99px; flex: none; pointer-events: auto;
+  background: var(--body);
+  box-shadow: 0 10px 34px color-mix(in srgb, var(--shade) 24%, transparent), 0 2px 7px color-mix(in srgb, var(--shade) 14%, transparent);
+}
+/* The light that runs along the rim: bright where it falls, and again on the far side. */
+.slab::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--sheen) 95%, transparent), color-mix(in srgb, var(--sheen) 12%, transparent) 32%, transparent 58%, color-mix(in srgb, var(--sheen) 65%, transparent));
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.dark .slab::after { opacity: .6; }
+button { all: unset; box-sizing: border-box; display: grid; place-items: center; min-width: 38px; height: 38px; border-radius: 99px; cursor: default; transition: background .16s, scale .3s cubic-bezier(.22,1.6,.36,1); }
+button:hover { background: var(--hover); }
+button:active { scale: .92; }
+button:focus-visible { outline: 2px solid #2f7df6; }
+button[disabled] { opacity: .35; pointer-events: none; }
+svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tabs { flex: 1; min-width: 0; }
+.tab { position: relative; display: flex; align-items: center; gap: 8px; height: 38px; min-width: 38px; flex: 1 1 0; max-width: 190px; padding: 0 11px; border-radius: 99px; overflow: hidden; color: var(--soft); transition: background .16s; }
+.tab:hover { background: var(--hover); }
+.tab canvas { width: 16px; height: 16px; flex: none; border-radius: 4px; }
+.tab span { overflow: hidden; white-space: nowrap; mask: linear-gradient(to left, transparent, #000 14px); flex: 1; line-height: 20px; }
+.tab .x { display: none; min-width: 22px; height: 22px; margin-right: -5px; flex: none; }
+.tab .x svg { width: 12px; height: 12px; }
+.tab:hover .x { display: grid; }
+.tab.on { flex: 3 1 260px; max-width: none; color: var(--ink); background: var(--lit); box-shadow: 0 1px 4px color-mix(in srgb, var(--shade) 16%, transparent), inset 0 .5px 0 #ffffff80; justify-content: center; }
+.dark .tab.on { box-shadow: 0 1px 4px #0004, inset 0 .5px 0 #ffffff38; }
+.tab.on span { flex: 0 1 auto; mask: none; text-overflow: ellipsis; font-weight: 600; }
+.tab.on button { position: absolute; right: 4px; min-width: 30px; height: 30px; display: grid; }
+.tab.on .x { right: auto; left: 9px; opacity: 0; min-width: 22px; height: 22px; }
+.tab.on:hover .x { opacity: 1; }
+.tab.on button svg { width: 15px; height: 15px; }
+.tab.on .x svg { width: 12px; height: 12px; }
+.lock { width: 12px; height: 12px; opacity: .65; flex: none; }
+.tab.load::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: 3px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #2f7df6, transparent) 0 / 45% 100% no-repeat; animation: run 1.1s infinite linear; }
+@keyframes run { from { background-position: -80% 0 } to { background-position: 180% 0 } }
+/* Reading: it shrinks to the name of the site and leaves the page alone. */
+.bar.small { width: 230px; height: 32px; }
+.bar.small > .side, .bar.small .tab:not(.on), .bar.small .tab button { display: none; }
+.bar.small .tab.on { background: none; box-shadow: none; height: 24px; font-size: 12px; }
+.panel { position: fixed; left: 50%; translate: -50% 0; width: min(680px, calc(100vw - 28px)); height: 64px; border-radius: 28px; padding: 0; overflow: hidden; pointer-events: auto; }
+.bar .panel { position: absolute; }
+.bottom .panel { bottom: 0; } .top .panel { top: 0; }
+iframe.panel { border: 0; background: none; color-scheme: normal; will-change: transform; }
+.bar.typing > .slab:not(.panel) { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media print { :host { display: none; } }

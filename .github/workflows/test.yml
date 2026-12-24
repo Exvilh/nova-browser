@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [core privacy, relaunch sync, store, update, drm, installer]
+        part: [core privacy, relaunch sync, store, update, bar, drm, installer]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -73,9 +73,20 @@ jobs:
           }
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@v4
-        if: ${{ failure() || matrix.part == 'drm' }}
+        if: ${{ failure() || matrix.part == 'drm' || matrix.part == 'bar' }}
         with:
           name: pictures-${{ matrix.part }}
           path: tests/output
           if-no-files-found: ignore
           retention-days: 7
+      - name: Pictures in the log (temporary)
+        if: ${{ always() && matrix.part == 'bar' }}
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Get-ChildItem tests/output -Filter *.png | ForEach-Object {
+            $i = [Drawing.Image]::FromFile($_.FullName); $m = New-Object IO.MemoryStream
+            $i.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+            "PIC $($_.Name)"
+            [regex]::Matches([Convert]::ToBase64String($m.ToArray()), '.{1,4000}') | ForEach-Object { "B64 $($_.Value)" }
+          }

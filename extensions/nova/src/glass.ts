@@ -7,6 +7,9 @@ import type { Theme } from './model';
 
 const SVG = 'http://www.w3.org/2000/svg';
 let defs: SVGDefsElement | undefined;
+let home: Node | undefined;
+/** Where the filters live: a shadow tree can only use its own. */
+export const keepFiltersIn = (node: Node) => void (home = node);
 const filters = new Map<string, string>();
 
 function container(): SVGDefsElement {
@@ -15,7 +18,7 @@ function container(): SVGDefsElement {
     svg.setAttribute('aria-hidden', 'true');
     svg.style.cssText = 'position:fixed;width:0;height:0;pointer-events:none';
     defs = svg.appendChild(document.createElementNS(SVG, 'defs'));
-    document.body.append(svg);
+    (home ?? document.body).appendChild(svg);
   }
   return defs;
 }
@@ -94,7 +97,7 @@ function filterFor(w: number, h: number, radius: number, strength: number): stri
 }
 
 /** Applies the theme's glass to an element and keeps it right as it resizes. */
-export function glass(el: HTMLElement, theme: Theme, active: () => boolean = () => true): () => void {
+export function glass(el: HTMLElement, theme: Pick<Theme, 'glass'>, active: () => boolean = () => true): () => void {
   const { blur, saturation, refraction } = theme.glass;
   let frame = 0;
   const update = () => {

@@ -39,7 +39,7 @@ const signedIn = (hub) => until(() => hub.eval(`!!document.querySelector('.fact.
 const local = (hub, key) => hub.eval(`chrome.storage.local.get(${JSON.stringify(key)}).then(r => r[${JSON.stringify(key)}] ?? null)`);
 
 test('device A creates the account; its key is stored encrypted', async () => {
-  const start = await a.browser.open('chrome://newtab/');
+  const start = await a.browser.open(page('newtab.html'));
   await start.eval(`document.querySelector('[aria-label="Abrir NOVA Studio"]').click()`);
   await until(() => start.eval('!!document.querySelector(".studio")'));
   await start.chooseFile(path('branding', 'png', '128.png'), () => press(start, 'Usar una imagen o un vídeo tuyo'));
@@ -59,7 +59,7 @@ test('device B signs in and receives theme and wallpaper', async () => {
   await fill(b.hub, [server.url, 'dispositivos', PASSWORD]);
   await signedIn(b.hub);
   assert.equal((await local(b.hub, 'nova.state')).background.kind, 'image');
-  const start = await b.browser.open('chrome://newtab/');
+  const start = await b.browser.open(page('newtab.html'));
   await until(() => start.eval('document.querySelector(".wallpaper img")?.naturalWidth === 128'), { what: 'the synced wallpaper' });
 });
 
