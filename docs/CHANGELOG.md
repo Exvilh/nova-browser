@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.1.3
+
+- **Ventana propia, inspirada en Safari y en Liquid Glass.** La barra de direcciones, las pestañas y los botones son cápsulas de cristal que toman los colores de tu fondo. Se puede desactivar en NOVA Studio › Ventana.
+- **Página de inicio nueva**: favoritos, un informe de lo que NOVA está bloqueando y el fondo Prisma. Hay además widgets de sitios frecuentes y de pestañas cerradas. Si ya habías personalizado la tuya, se queda como está.
+- **Vídeo y música protegidos (DRM).** Cuando un sitio necesita Widevine, NOVA pregunta y lo instala desde Google. Si un servicio rechaza NOVA, en Centro de NOVA › Privacidad se pueden usar los archivos originales y firmados del motor.
+
 ## 0.1.2
 
 - NOVA se instala y arranca en ordenadores que no tienen las bibliotecas de Visual C++. La 0.1.1 mostraba en ellos el aviso de que falta VCRUNTIME140.dll.

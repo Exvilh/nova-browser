@@ -4,7 +4,7 @@ Navegador para Windows 10 y 11 basado en Chromium: privado, muy personalizable, 
 
 ![Página de inicio de NOVA](docs/img/inicio.png)
 
-Estado: primera versión funcional para Windows (0.1.2). Android todavía no está compilado. Lo que funciona, lo que se ha probado y lo que falta está en [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+Estado: primera versión funcional para Windows (0.1.3). Android todavía no está compilado. Lo que funciona, lo que se ha probado y lo que falta está en [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
 ## Qué incluye
 
@@ -14,6 +14,8 @@ Estado: primera versión funcional para Windows (0.1.2). Android todavía no est
 - **Privacidad**: solo HTTPS, DNS cifrado, cookies de terceros bloqueadas, ruido contra la huella digital y permisos por sitio.
 - **Rendimiento**: suspensión de pestañas inactivas y gestión de memoria.
 - **Extensiones** de Chrome Web Store.
+- **Ventana de cristal**: barra, pestañas y botones en forma de cápsula, con los colores de tu fondo.
+- **Contenido protegido (DRM)** con Widevine, que se descarga de Google solo si aceptas.
 - **NOVA Sync**: temas, fondos, widgets, ajustes, marcadores, pestañas e historial, cifrados de extremo a extremo en un servidor tuyo.
 - **Actualizaciones firmadas** con vuelta atrás automática.
 

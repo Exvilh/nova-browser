@@ -19,6 +19,7 @@ La lista completa de componentes de Chromium está en `chrome://credits`.
 NOVA parte de los binarios publicados por Helium (versión y hash en `engine.lock.json`) y cambia:
 
 - El nombre y los iconos en los paquetes de recursos y en los ejecutables. Por eso estos dejan de llevar la firma digital de imput.
+- Seis constantes de `chrome.dll`: el radio de las esquinas de la barra de direcciones, las pestañas y los botones pasa de 8 a 16 (`tools/look.mjs`). El archivo cambiado no lleva la firma digital de imput ni la de Widevine. Los originales de `chrome.exe` y sus firmas viajan en `engine/look`, con lo necesario para rehacer `chrome.dll` tal como se publicó.
 - Se retira el actualizador de Helium.
 - La configuración inicial del perfil: NOVA no usa los servidores de Helium.
 - Se añaden las extensiones NOVA y NOVA Dark y el uBlock Origin original.
@@ -29,5 +30,9 @@ fuente de la base está en las etiquetas `0.23.4` de `imputnet/helium` y `0.23.4
 ## Cambios respecto a uBlock Origin
 
 Solo se añade una clave pública a `manifest.json` para que su identificador sea estable.
+
+## Widevine
+
+NOVA no incluye ni redistribuye Widevine, que es software cerrado de Google. Si el usuario lo acepta, el motor lo descarga de Google.
 
 NOVA es independiente. No tiene relación con Google, Apple, imput ni Raymond Hill, y ninguno de ellos lo respalda.

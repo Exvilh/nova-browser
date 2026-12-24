@@ -1,6 +1,6 @@
 # Estado del desarrollo
 
-Actualizado el 24 de diciembre de 2026. Versión 0.1.2, Chromium 159.0.8154.112.
+Actualizado el 24 de diciembre de 2026. Versión publicada: 0.1.2. En preparación: 0.1.3. Chromium 159.0.8154.112.
 
 **Resumen:** NOVA para Windows funciona, se instala y supera sus pruebas. Usa el motor compilado por Helium; **NOVA no ha compilado Chromium**. No hay aplicación para Android. El código, el instalador y el canal de actualizaciones están en [GitHub](https://github.com/Exvilh/nova-browser). El servidor de sincronización no está desplegado.
 
@@ -9,7 +9,7 @@ Actualizado el 24 de diciembre de 2026. Versión 0.1.2, Chromium 159.0.8154.112.
 | Fase | Estado | Detalle |
 |---|---|---|
 | 1. Windows funcional | Hecha | Sobre los binarios de Helium 0.23.4.1. Falta compilar desde el código |
-| 2. Liquid Glass y NOVA Studio | Hecha en la página de inicio y las páginas de NOVA | La barra, las pestañas y los menús son los de Helium, con ajustes de color y disposición. El vidrio y la barra flotante en la ventana exigen compilar Chromium |
+| 2. Liquid Glass y NOVA Studio | Hecha en la página de inicio y las páginas de NOVA | En la 0.1.3 la ventana tiene cristal y cápsulas propias. Los menús siguen siendo los del motor, y el desenfoque real de lo que hay detrás de la barra exige compilar Chromium |
 | 3. uBlock Origin y NOVA Dark | Hecha | uBlock Origin 1.78.2 original y NOVA Dark propio |
 | 4. Privacidad y optimización | Hecha | Ver límites |
 | 5. Extensiones | Hecha en Windows | Instalación desde Chrome Web Store probada. Actualización automática de extensiones, sin comprobar |
@@ -17,7 +17,24 @@ Actualizado el 24 de diciembre de 2026. Versión 0.1.2, Chromium 159.0.8154.112.
 | 7. Android | Solo análisis | Base elegida y pasos en [docs/ANDROID.md](docs/ANDROID.md) |
 | 8. Actualizaciones | Canal publicado | La publicación automática en GitHub no se ha probado: necesita el secreto `NOVA_UPDATE_KEY` |
 
+## 0.1.3: sin publicar
+
+El código está terminado, pero **no se ha ejecutado en Windows**. Se preparó en una máquina Linux.
+
+| Comprobado | Resultado |
+|---|---|
+| Unidades (Node) y tipos | 35 de 35 |
+| Pruebas de ajustes, ventana y archivos del motor (Rust), en Linux | 10 de 10 |
+| Lanzador completo | Compila para Windows con MinGW; sus pruebas no se han ejecutado |
+| Cambio de esquinas en el `chrome.dll` de Windows | Los seis sitios aparecen una vez; al deshacerlo, el archivo es idéntico al publicado |
+| Firmas de Widevine de Helium | Válidas en los archivos originales; dejan de serlo al cambiar un byte |
+| Aspecto, claro y oscuro | Visto en el Helium de Linux con el mismo cambio, no en el de Windows |
+
+Falta: las pruebas del navegador en Windows, reproducir un vídeo protegido (`tests/drm.test.mjs`, que aún no se ha ejecutado) y probar servicios de pago como Netflix con una cuenta.
+
 ## Pruebas
+
+Son de la 0.1.2.
 
 Ejecutadas en un solo equipo (Windows 11 Pro, i5-12400F, 32 GB, RTX 4060 Ti). No se ha probado en Windows 10.
 
@@ -64,7 +81,7 @@ Con `node tools/measure.mjs`, en el mismo equipo. Son datos de una sola máquina
 
 - Google ya distribuye Chromium 159.0.8154.113 y Helium sigue en la 159.0.8154.112. NOVA depende de que Helium publique cada corrección.
 - Mientras no se active la publicación automática en GitHub, cada versión nueva hay que publicarla a mano con `node tools/update.mjs --apply`.
-- Sin certificado de firma de código: SmartScreen puede avisar, y el cambio de marca invalida la firma original de los ejecutables. Puede afectar a servicios de vídeo que exigen Widevine verificado; no se ha comprobado.
+- Sin certificado de firma de código: SmartScreen puede avisar, y el cambio de marca invalida la firma original de los ejecutables. Los servicios de vídeo que exigen Widevine verificado pueden rechazar NOVA; la 0.1.3 permite usar los archivos originales, sin comprobar aún con esos servicios.
 - No hay Google Safe Browsing.
 - uBlock Origin tarda en torno a un segundo en estar listo al abrir el navegador. NOVA retiene las páginas del arranque, pero las pestañas restauradas de la sesión anterior pueden empezar a cargar antes.
 - Las consultas del lanzador (tienda, actualizaciones) usan el DNS del sistema, no el cifrado.
@@ -83,7 +100,7 @@ Con `node tools/measure.mjs`, en el mismo equipo. Son datos de una sola máquina
 
 1. Activar la publicación automática en GitHub: sin ella, las correcciones de seguridad dependen de publicarlas a mano.
 2. Desplegar el servidor de NOVA Sync.
-3. Compilar Chromium: requiere instalar Visual Studio 2026 y su SDK con permisos de administrador. Permite el vidrio nativo, la barra flotante y `nova://`.
+3. Compilar Chromium: requiere instalar Visual Studio 2026 y su SDK con permisos de administrador. Permite el desenfoque real en la barra, menús propios y `nova://`.
 4. Certificado de firma de código (de pago).
 5. Android: requiere una máquina Linux con más memoria y un teléfono ARM.
 6. Probar en Windows 10 y en más equipos.
