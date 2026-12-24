@@ -73,7 +73,7 @@ test('privacy settings reach the browser', async () => {
   assert.equal(await get('network.webRTCIPHandlingPolicy'), 'default_public_interface_only');
   await hub.eval(`location.hash = 'privacidad'`);
   await until(() => hub.eval('!!document.querySelector(".switch")'));
-  await hub.eval(`document.querySelector('.switch').click()`);
+  await until(() => hub.eval(`(b => { b?.click(); return !!b; })(document.querySelector('.switch'))`), { what: 'the switch' });
   await until(async () => (await get('websites.thirdPartyCookiesAllowed')) === true, { what: 'the switch to apply' });
 });
 
@@ -86,7 +86,8 @@ test('permission rules apply and can be removed', async () => {
   await sleep(100);
   await hub.eval('document.querySelector("form button.primary").click()');
   await until(async () => (await get()) === 'block');
-  await hub.eval(`[...document.querySelectorAll('button')].find(b => b.textContent === 'Eliminar').click()`);
+  // The rule applies before the page lists it.
+  await until(() => hub.eval(`(b => { b?.click(); return !!b; })([...document.querySelectorAll('button')].find(b => b.textContent === 'Eliminar'))`), { what: 'the listed rule' });
   await until(async () => (await get()) === 'ask');
 });
 

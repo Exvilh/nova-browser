@@ -21,7 +21,7 @@ after(async () => {
 });
 
 const widget = (id) => tab.eval(`chrome.storage.local.get('nova.state').then(s => s['nova.state']?.widgets.find(w => w.id === ${JSON.stringify(id)}) ?? null)`);
-const click = (selector) => tab.eval(`document.querySelector(${JSON.stringify(selector)}).click()`);
+const click = (selector) => until(() => tab.eval(`(e => { e?.click(); return !!e; })(document.querySelector(${JSON.stringify(selector)}))`), { what: selector });
 // The interface redraws a moment after each click, so the next button may not be there yet.
 const press = (text) => until(() => tab.eval(`(b => { b?.click(); return !!b; })([...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(text)}))`), { what: `the button ${text}` });
 const centre = (selector) => tab.eval(`(r => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))(document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect())`);

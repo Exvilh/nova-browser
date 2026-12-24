@@ -52,9 +52,18 @@ jobs:
             node tools/package.mjs --unsigned
             if ($LASTEXITCODE) { exit 1 }
             # A new computer has no Visual C++ libraries and no tools in PATH; this one does.
-            Get-ChildItem "$env:SystemRoot\System32" -File | Where-Object Name -match '^(vcruntime|msvcp|concrt|vccorlib|vcomp)\d' | Rename-Item -NewName { "$($_.Name).away" }
+            Get-ChildItem "$env:SystemRoot\System32" -File | Where-Object Name -match '^(vcruntime|msvcp|concrt|vccorlib|vcomp)\d' | ForEach-Object {
+              takeown /f $_.FullName /a | Out-Null
+              icacls $_.FullName /grant '*S-1-5-32-544:F' | Out-Null
+              Rename-Item $_.FullName "$($_.Name).away"
+            }
             $env:PATH = "$(Split-Path (Get-Command node).Source);$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
             if (where.exe vcruntime140.dll 2>$null) { Write-Error 'The library is still there'; exit 1 }
+            # 0.1.1 needed them, so here it must fail; if it runs, this is not a new computer.
+            curl.exe -sSfL -o "$env:RUNNER_TEMP\old.exe" https://github.com/Exvilh/nova-browser/releases/download/v0.1.1/NOVA-Setup-0.1.1.exe
+            $old = Start-Process "$env:RUNNER_TEMP\old.exe" -ArgumentList '--silent', "--dir=$env:RUNNER_TEMP\old" -PassThru
+            if (-not $old.WaitForExit(60000)) { $old.Kill(); 'NOVA 0.1.1: stopped by a Windows message' } else { 'NOVA 0.1.1: exit 0x{0:X8}' -f $old.ExitCode }
+            if (Test-Path "$env:RUNNER_TEMP\old\current.json") { Write-Error 'NOVA 0.1.1 installed: the libraries are still there'; exit 1 }
             node --test --test-force-exit tests/installer.test.mjs
           } else {
             node tests/browser/run.mjs ${{ matrix.part }}
