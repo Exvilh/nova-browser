@@ -52,7 +52,8 @@ jobs:
             node tools/package.mjs --unsigned
             if ($LASTEXITCODE) { exit 1 }
             # A new computer has no Visual C++ libraries and no tools in PATH; this one does.
-            Get-ChildItem "$env:SystemRoot\System32" -File | Where-Object Name -match '^(vcruntime|msvcp|concrt|vccorlib|vcomp)\d' | ForEach-Object {
+            # The _clr ones stay: they are part of the .NET that Windows brings.
+            Get-ChildItem "$env:SystemRoot\System32" -File | Where-Object Name -match '^(vcruntime|msvcp|concrt|vccorlib|vcomp)140(?!.*_clr)' | ForEach-Object {
               takeown /f $_.FullName /a | Out-Null
               icacls $_.FullName /grant '*S-1-5-32-544:F' | Out-Null
               Rename-Item $_.FullName "$($_.Name).away"
