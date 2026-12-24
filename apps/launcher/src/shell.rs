@@ -16,6 +16,18 @@ pub fn set_value(key: &str, name: &str, value: &str) -> Result<(), String> {
     };
     (status == 0).then_some(()).ok_or_else(|| format!("No se pudo escribir en el registro (error {status})."))
 }
+/// Whether Windows asks applications to be dark.
+pub fn dark_apps() -> bool {
+    let (mut value, mut size) = (1u32, 4u32);
+    let key = wide(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER, key.as_ptr(), wide("AppsUseLightTheme").as_ptr(), RRF_RT_REG_DWORD,
+            std::ptr::null_mut(), &mut value as *mut u32 as _, &mut size,
+        )
+    };
+    status == 0 && value == 0
+}
 pub fn delete_key(key: &str) {
     unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(key).as_ptr()) };
 }

@@ -1,6 +1,7 @@
 //! Loopback HTTP service.
 //!
 //! /ext/, /dict/   used by the browser process to reach the extension store
+//! /com            used by the browser process to install Widevine, if accepted
 //! /api/*          used only by the NOVA pages
 //!
 //! Any website can send requests to 127.0.0.1, so each route checks who asks:
@@ -18,7 +19,7 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 
 use crate::install::Install;
-use crate::{prefs, store, update, win, NOVA_EXTENSION_ID};
+use crate::{prefs, store, update, widevine, win, window, NOVA_EXTENSION_ID};
 
 pub const FIRST_PORT: u16 = 47811;
 const PORT_TRIES: u16 = 10;
@@ -53,6 +54,9 @@ impl State {
     }
     pub fn install(&self) -> Install {
         self.install.lock().unwrap().clone()
+    }
+    fn chromium(&self) -> String {
+        self.install().info["chromium"].as_str().unwrap_or("").to_string()
     }
     pub fn release_pages(&self) -> usize {
         let (pages, released) = {
@@ -153,6 +157,7 @@ pub fn respond(
 enum Access {
     Api,
     Store,
+    Components,
     Denied,
 }
 
@@ -176,6 +181,8 @@ fn access(r: &Request, port: u16) -> Access {
     let store = r.path.starts_with("/ext/") || r.path.starts_with("/dict/");
     if store && r.method == "GET" && !from_page {
         Access::Store
+    } else if r.path == "/com" && r.method == "POST" && !from_page {
+        Access::Components
     } else {
         Access::Denied
     }
@@ -193,10 +200,11 @@ fn handle(stream: TcpStream, port: u16, state: &Arc<State>) {
     let allowed = if ours { access(&request, port) } else { Access::Denied };
     let _ = match allowed {
         Access::Denied => respond(&stream, "403 Forbidden", "text/plain", "", b""),
-        Access::Store => {
-            let chromium = state.install().info["chromium"].as_str().unwrap_or("").to_string();
-            store::serve(&stream, &request.path, &request.query, &chromium)
-        }
+        Access::Store => store::serve(&stream, &request.path, &request.query, &state.chromium()),
+        Access::Components => match widevine::answer(&request.body, &state.chromium()) {
+            Some(text) => respond(&stream, "200 OK", "application/json", "", text.as_bytes()),
+            None => respond(&stream, "502 Bad Gateway", "text/plain", "", b""),
+        },
         Access::Api => {
             let cors = format!(
                 "Access-Control-Allow-Origin: chrome-extension://{NOVA_EXTENSION_ID}\r\nAccess-Control-Allow-Headers: content-type\r\nAccess-Control-Allow-Private-Network: true\r\nVary: Origin\r\n"
@@ -231,6 +239,10 @@ fn api(path: &str, body: &Value, state: &Arc<State>) -> Result<Value, String> {
         "/api/settings" => {
             prefs::queue(&state.user_data, body)?;
             Ok(prefs::read(&state.user_data))
+        }
+        "/api/window" => {
+            window::save(&state.user_data, body)?;
+            Ok(json!({"ok": true}))
         }
         "/api/protect" | "/api/unprotect" => {
             let data = body["data"].as_str().and_then(|s| STANDARD.decode(s).ok()).ok_or("datos no válidos")?;
@@ -294,5 +306,15 @@ mod tests {
         assert_eq!(ask(&[host, ("origin", "https://evil.example")]), Access::Denied);
         assert_eq!(ask(&[host, ("sec-fetch-site", "cross-site"), ("sec-fetch-mode", "no-cors")]), Access::Denied);
         assert_eq!(access(&request("GET", "/other", &[host]), 47811), Access::Denied);
+    }
+
+    #[test]
+    fn components_refuse_web_pages() {
+        let host = ("host", "127.0.0.1:47811");
+        let ask = |m: &str, h: &[(&str, &str)]| access(&request(m, "/com", h), 47811);
+        assert_eq!(ask("POST", &[host]), Access::Components);
+        assert_eq!(ask("GET", &[host]), Access::Denied);
+        assert_eq!(ask("POST", &[host, ("origin", "https://evil.example")]), Access::Denied);
+        assert_eq!(ask("POST", &[host, ("sec-fetch-site", "cross-site"), ("sec-fetch-mode", "no-cors")]), Access::Denied);
     }
 }

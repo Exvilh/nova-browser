@@ -13,6 +13,8 @@ use crate::install::{read_json, write_json};
 enum File {
     Profile,
     LocalState,
+    /// NOVA's own: Chromium never sees it.
+    Window,
 }
 
 #[derive(Clone, Copy)]
@@ -57,6 +59,8 @@ const SETTINGS: &[Setting] = &[
     s("globalPrivacyControl", File::Profile, "helium.global_privacy_control", Kind::Bool),
     s("httpsOnly", File::Profile, "https_only_mode_enabled", Kind::Bool),
     s("extensionStore", File::Profile, "helium.services.ext_proxy", Kind::Bool),
+    s("windowGlass", File::Window, "glass", Kind::Bool),
+    s("protectedContent", File::LocalState, "helium.protected_content_enabled", Kind::Bool),
     s("density", File::LocalState, "helium.browser.ui_density", Kind::Int(0, 1)),
     s("dohMode", File::LocalState, "dns_over_https.mode", Kind::OneOf(&["off", "automatic", "secure"])),
     s("dohTemplate", File::LocalState, "dns_over_https.templates", Kind::HttpsTemplate),
@@ -71,6 +75,7 @@ fn file_path(user_data: &Path, file: File) -> PathBuf {
     match file {
         File::Profile => profile_file(user_data),
         File::LocalState => user_data.join("Local State"),
+        File::Window => user_data.join("nova-window.json"),
     }
 }
 fn pending_path(user_data: &Path) -> PathBuf {
@@ -125,7 +130,7 @@ pub fn seed(user_data: &Path) {
             "browser": {
                 "layout": 3,
                 "centered_location_bar": true,
-                "rounded_frame": true,
+                "rounded_frame": false,
                 "show_avatar_button": false,
                 "default_browser_infobar_rejected": true
             },
@@ -137,7 +142,7 @@ pub fn seed(user_data: &Path) {
                 "enabled": true,
                 "user_consented": true,
                 "disable_schema_alerts": true,
-                "schema_version": 0,
+                "schema_version": 1,
                 "ext_proxy": true,
                 "spellcheck_files": true,
                 "bangs": false,
@@ -173,10 +178,58 @@ fn edit(path: &Path, change: impl FnOnce(&mut Value)) -> std::io::Result<()> {
 }
 
 pub fn set_services_origin(user_data: &Path, port: u16) {
+    let local = read_json(&file_path(user_data, File::LocalState)).unwrap_or(Value::Null);
+    let protected = get_path(&local, "helium.protected_content_enabled").as_bool().unwrap_or(true);
     let _ = edit(&profile_file(user_data), |root| {
         set_path(root, "helium.services.origin_override", json!(format!("http://127.0.0.1:{port}")));
-        // Never let the engine's own updater replace a NOVA build.
-        set_path(root, "helium.services.browser_updates", json!(false));
+        // The engine only installs Widevine while its updates are on. Its own updater,
+        // which the same switch wakes, is sent to an empty address by NO_ENGINE_UPDATES.
+        set_path(root, "helium.services.browser_updates", json!(protected));
+        if get_path(root, "helium.services.schema_version").as_i64().unwrap_or(0) < 1 {
+            set_path(root, "helium.services.schema_version", json!(1));
+        }
+    });
+}
+
+/// What decides how the window's glass is drawn.
+pub struct Look {
+    pub theme: String,
+    pub own_colour: bool,
+    pub scheme: i64,
+    pub layout: i64,
+    /// Back, forward and reload, or 0 when their places are not the usual ones.
+    pub buttons: i64,
+    pub rounded: bool,
+}
+
+pub fn look(user_data: &Path) -> Look {
+    let p = read_json(&profile_file(user_data)).unwrap_or(Value::Null);
+    let local = read_json(&file_path(user_data, File::LocalState)).unwrap_or(Value::Null);
+    let is = |path: &str, usual: bool| get_path(&p, path).as_bool().unwrap_or(usual);
+    let usual = is("helium.browser.show_back_button", true)
+        && !is("browser.show_home_button", false)
+        && get_path(&local, "helium.browser.ui_density").as_i64().unwrap_or(0) == 0;
+    Look {
+        theme: get_path(&p, "extensions.theme.id").as_str().unwrap_or("").into(),
+        own_colour: get_path(&p, "browser.theme.user_color2").as_i64().unwrap_or(0) != 0 && !is("browser.theme.is_grayscale2", false),
+        scheme: get_path(&p, "browser.theme.color_scheme2").as_i64().unwrap_or(0),
+        layout: get_path(&p, "helium.browser.layout").as_i64().unwrap_or(0),
+        rounded: is("helium.browser.rounded_frame", true),
+        buttons: if usual { 2 + is("helium.browser.show_reload_button", true) as i64 } else { 0 },
+    }
+}
+
+pub fn flatten_frame(user_data: &Path) {
+    let _ = edit(&profile_file(user_data), |root| set_path(root, "helium.browser.rounded_frame", json!(false)));
+}
+
+/// Back to Chromium's own look, in grey unless there is a colour.
+pub fn forget_theme(user_data: &Path) {
+    let _ = edit(&profile_file(user_data), |root| {
+        set_path(root, "extensions.theme", json!({}));
+        if get_path(root, "browser.theme.user_color2").as_i64().unwrap_or(0) == 0 {
+            set_path(root, "browser.theme.is_grayscale2", json!(true));
+        }
     });
 }
 
@@ -184,7 +237,7 @@ pub fn apply_pending(user_data: &Path) {
     let path = pending_path(user_data);
     let Some(Value::Object(pending)) = read_json(&path) else { return };
     let mut ok = true;
-    for file in [File::Profile, File::LocalState] {
+    for file in [File::Profile, File::LocalState, File::Window] {
         ok &= edit(&file_path(user_data, file), |root| {
             for setting in SETTINGS.iter().filter(|s| s.file == file) {
                 if let Some(value) = pending.get(setting.name).filter(|v| valid(setting.kind, v)) {
@@ -203,10 +256,15 @@ pub fn apply_pending(user_data: &Path) {
 pub fn read(user_data: &Path) -> Value {
     let profile = read_json(&file_path(user_data, File::Profile)).unwrap_or(Value::Null);
     let local = read_json(&file_path(user_data, File::LocalState)).unwrap_or(Value::Null);
+    let window = read_json(&file_path(user_data, File::Window)).unwrap_or(Value::Null);
     let pending = read_json(&pending_path(user_data)).unwrap_or(json!({}));
     let mut values = Map::new();
     for setting in SETTINGS {
-        let root = if setting.file == File::Profile { &profile } else { &local };
+        let root = match setting.file {
+            File::Profile => &profile,
+            File::LocalState => &local,
+            File::Window => &window,
+        };
         let value = pending.get(setting.name).unwrap_or_else(|| get_path(root, setting.path));
         values.insert(setting.name.into(), value.clone());
     }
@@ -249,9 +307,15 @@ mod tests {
         let p = read_json(&profile_file(&d)).unwrap();
         let services = &p["helium"]["services"];
         assert_eq!(services["origin_override"], "http://127.0.0.1:47811");
-        for off in ["bangs", "browser_updates", "ublock_assets", "web_push", "connectivity_check"] {
+        for off in ["bangs", "ublock_assets", "web_push", "connectivity_check"] {
             assert_eq!(services[off], false, "{off}");
         }
+        // Widevine needs the engine's updates; without protected video they go off again.
+        assert_eq!(services["browser_updates"], true);
+        queue(&d, &json!({"protectedContent": false})).unwrap();
+        apply_pending(&d);
+        set_services_origin(&d, 47811);
+        assert_eq!(read_json(&profile_file(&d)).unwrap()["helium"]["services"]["browser_updates"], false);
         fs::remove_dir_all(d).unwrap();
     }
 

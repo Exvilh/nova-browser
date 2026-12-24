@@ -12,7 +12,9 @@ mod setup;
 mod shell;
 mod store;
 mod update;
+mod widevine;
 mod win;
+mod window;
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
@@ -24,6 +26,10 @@ use install::Install;
 
 /// Id derived from the `key` in extensions/nova/manifest.json.
 pub const NOVA_EXTENSION_ID: &str = env!("NOVA_EXTENSION_ID");
+
+/// The engine's own updater would replace NOVA with another browser. It is given an
+/// address of this computer where nothing answers.
+const NO_ENGINE_UPDATES: &str = "--custom-update-server-url=http://127.0.0.1:9/";
 
 struct Cli {
     user_data: PathBuf,
@@ -43,7 +49,7 @@ fn parse_cli(install_root: &Path) -> Cli {
             }
         } else if let Some(v) = arg.strip_prefix("--nova-user-data=") {
             user_data = Some(PathBuf::from(v));
-        } else if arg.starts_with("--user-data-dir=") || arg.starts_with("--load-extension=") {
+        } else if arg.starts_with("--user-data-dir=") || arg.starts_with("--load-extension=") || arg.starts_with("--custom-") {
             // Owned by NOVA: a shortcut must not be able to swap these.
         } else {
             engine_args.push(arg);
@@ -68,11 +74,13 @@ pub fn open_pages(install: &Install, user_data: &Path, pages: &[String]) {
 }
 
 fn engine_command(install: &Install, user_data: &Path) -> Command {
-    let extensions = ["ublock", "nova-dark", "nova"].map(|n| install.extension(n).display().to_string());
+    let mut extensions = ["ublock", "nova-dark", "nova"].map(|n| install.extension(n).display().to_string()).to_vec();
+    extensions.extend(window::theme(user_data).map(|t| t.display().to_string()));
     let mut cmd = Command::new(install.engine_exe());
     cmd.arg(format!("--user-data-dir={}", user_data.display()))
         .arg("--no-first-run")
         .arg("--no-default-browser-check")
+        .arg(NO_ENGINE_UPDATES)
         .arg(format!("--load-extension={}", extensions.join(",")))
         .arg(format!("--custom-ntp=chrome-extension://{NOVA_EXTENSION_ID}/newtab.html"));
     cmd
@@ -133,6 +141,7 @@ fn main() {
         // Services must point at this process before any engine start.
         prefs::set_services_origin(&cli.user_data, port);
         prefs::apply_pending(&cli.user_data);
+        window::prepare(&cli.user_data);
 
         if provision::needed(&cli.user_data) {
             let _setup = win::SingleInstance::setup(&cli.user_data);

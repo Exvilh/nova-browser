@@ -13,7 +13,7 @@ const STORE: &str = "https://clients2.google.com/service/update2/crx";
 const DICTIONARIES: &str = "https://redirector.gvt1.com/edgedl/chrome/dict/";
 const MAX_SIZE: u64 = 512 * 1024 * 1024;
 
-fn agent() -> ureq::Agent {
+pub fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new()
         .timeout_connect(Duration::from_secs(10))
         .timeout_read(Duration::from_secs(30))

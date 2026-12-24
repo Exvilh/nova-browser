@@ -2,9 +2,11 @@ import { render } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Backdrop } from './backdrop';
 import { glass } from './glass';
+import { host } from './host';
 import { COLS, type NovaState, ROWS, type Theme, type Widget, WIDGETS, defaultState, uid } from './model';
 import { loadState, onStateChange, pruneMedia, readMirror, saveState } from './store';
 import { Studio } from './studio';
+import { glassBody, onAccent, windowColours } from './tint';
 import { VIEWS, useMedia } from './widgets';
 
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
@@ -15,9 +17,10 @@ function applyTheme(theme: Theme, dark: boolean) {
   root.dataset.motion = String(theme.motion);
   const set = (k: string, v: string) => root.style.setProperty(k, v);
   set('--accent', theme.accent);
+  set('--on-accent', onAccent(theme.accent));
   set('--font', `"${theme.font}"`);
   set('--weight', String(theme.weight));
-  set('--tint', theme.glass.tint);
+  set('--tint', glassBody(theme.glass.tint, theme.glass.opacity, dark));
   set('--fill', `${Math.round(theme.glass.opacity * 100)}%`);
   set('--radius', `${theme.glass.radius}px`);
   set('--shadow', String(theme.glass.shadow));
@@ -124,8 +127,8 @@ function Frame({ widget, theme, editing, selected, select, change, remove }: Fra
       ref={el}
       class={`widget ${widget.type} ${widget.glass ? 'glass' : ''} ${selected ? 'selected' : ''}`}
       style={{
-        left: `${(widget.x / COLS) * 100}%`, top: `${(widget.y / ROWS) * 100}%`,
-        width: `${(widget.w / COLS) * 100}%`, height: `${(widget.h / ROWS) * 100}%`,
+        left: `calc(${(widget.x / COLS) * 100}% + var(--gap))`, top: `calc(${(widget.y / ROWS) * 100}% + var(--gap))`,
+        width: `calc(${(widget.w / COLS) * 100}% - 2 * var(--gap))`, height: `calc(${(widget.h / ROWS) * 100}% - 2 * var(--gap))`,
       }}
       tabIndex={editing ? 0 : undefined}
       role={editing ? 'group' : undefined}
@@ -167,6 +170,18 @@ function App({ initial }: { initial: NovaState }) {
     onStateChange(adopt);
     return () => systemDark.removeEventListener('change', listen);
   }, []);
+
+  // The window takes its tint from the wallpaper the next time that it opens.
+  useEffect(() => {
+    if (editing) return;
+    const key = JSON.stringify([chrome.runtime.getManifest().version, state.background]);
+    if (localStorage.getItem('nova.window') === key) return;
+    const timer = setTimeout(async () => {
+      const colours = await windowColours(state.background).catch(() => null);
+      if (colours) await host('window', colours).then(() => localStorage.setItem('nova.window', key), () => {});
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [editing, state.background]);
 
   /** Every change shows at once; saving waits until the user pauses. */
   const mutate = useCallback((fn: (draft: NovaState) => void, commit = true) => {
@@ -251,7 +266,7 @@ function App({ initial }: { initial: NovaState }) {
         <Studio state={state} dark={dark} widget={widget} mutate={mutate} add={add} undo={undo} canUndo={history.current.length > 0} close={finish}
           replace={(s) => mutate((d) => void Object.assign(d, s))} />
       ) : (
-        <nav class="corner">
+        <nav class="corner" aria-label="NOVA">
           <a href="hub.html" class="round" aria-label="Centro de NOVA" title="Centro de NOVA">
             <svg viewBox="0 0 20 20"><path d="M10 2.500 4 4.800v4.400c0 3.900 2.500 6.700 6 8.300 3.500-1.600 6-4.400 6-8.300V4.800z" /></svg>
           </a>

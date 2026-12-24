@@ -6,7 +6,8 @@ export const ROWS = 14;
 
 export type Scheme = 'auto' | 'light' | 'dark';
 export type WidgetType =
-  | 'clock' | 'analog' | 'date' | 'search' | 'shortcuts' | 'notes' | 'tasks' | 'calendar' | 'weather' | 'memory' | 'image';
+  | 'clock' | 'analog' | 'date' | 'search' | 'shortcuts' | 'notes' | 'tasks' | 'calendar' | 'weather' | 'memory' | 'image'
+  | 'privacy' | 'frequent' | 'recent';
 
 export interface Theme {
   scheme: Scheme;
@@ -62,28 +63,29 @@ export const defaultState = (): NovaState => ({
   version: 1,
   theme: {
     scheme: 'auto',
-    accent: '#ff8a4c',
+    accent: '#0070f0',
     text: '',
     font: 'Segoe UI Variable Display',
     weight: 400,
-    glass: { blur: 14, opacity: 0.16, saturation: 1.5, refraction: 0.7, tint: '#ffffff', radius: 26, shadow: 0.35 },
+    glass: { blur: 9, opacity: 0.16, saturation: 1.6, refraction: 0.85, tint: '#ffffff', radius: 28, shadow: 0.3 },
     motion: 2,
   },
-  background: { kind: 'scene', scene: 'eclipse', animated: false, media: '', color: '#10202e', dim: 0, blur: 0 },
+  background: { kind: 'scene', scene: 'prisma', animated: false, media: '', color: '#10202e', dim: 0, blur: 0 },
   widgets: [
-    { id: 'clock', type: 'clock', x: 6, y: 1, w: 12, h: 3, glass: false, props: { seconds: false, hour12: false } },
-    { id: 'date', type: 'date', x: 6, y: 4, w: 12, h: 1, glass: false, props: {} },
-    { id: 'search', type: 'search', x: 6, y: 6, w: 12, h: 1, glass: true, props: {} },
+    { id: 'search', type: 'search', x: 6, y: 2, w: 12, h: 1, glass: true, props: {} },
     {
-      id: 'shortcuts', type: 'shortcuts', x: 5, y: 8, w: 14, h: 3, glass: true,
+      id: 'shortcuts', type: 'shortcuts', x: 4, y: 4, w: 16, h: 4, glass: false,
       props: {
-        size: 52,
+        title: 'Favoritos',
+        size: 64,
         labels: true,
         items: [
           site('Wikipedia', 'https://es.wikipedia.org/'),
           site('YouTube', 'https://www.youtube.com/'),
           site('GitHub', 'https://github.com/'),
-          site('OpenStreetMap', 'https://www.openstreetmap.org/'),
+          site('Mapas', 'https://www.openstreetmap.org/'),
+          site('Archivo', 'https://archive.org/'),
+          site('RTVE Play', 'https://www.rtve.es/play/'),
           {
             id: uid(), title: 'Noticias', url: '', image: '',
             children: [
@@ -95,6 +97,7 @@ export const defaultState = (): NovaState => ({
         ],
       },
     },
+    { id: 'privacy', type: 'privacy', x: 4, y: 9, w: 16, h: 3, glass: true, props: {} },
   ],
 });
 
@@ -103,7 +106,10 @@ export const WIDGETS: Record<WidgetType, { name: string; w: number; h: number; g
   analog: { name: 'Reloj de agujas', w: 4, h: 4, glass: true, props: () => ({}) },
   date: { name: 'Fecha', w: 8, h: 1, glass: false, props: () => ({}) },
   search: { name: 'Buscador', w: 12, h: 1, glass: true, props: () => ({}) },
-  shortcuts: { name: 'Accesos directos', w: 12, h: 3, glass: true, props: () => ({ size: 52, labels: true, items: [] }) },
+  shortcuts: { name: 'Accesos directos', w: 12, h: 3, glass: true, props: () => ({ title: 'Favoritos', size: 56, labels: true, items: [] }) },
+  privacy: { name: 'Privacidad', w: 10, h: 3, glass: true, props: () => ({}) },
+  frequent: { name: 'Visitados con frecuencia', w: 8, h: 4, glass: true, props: () => ({}) },
+  recent: { name: 'Cerradas hace poco', w: 8, h: 4, glass: true, props: () => ({}) },
   notes: { name: 'Nota', w: 5, h: 4, glass: true, props: () => ({ text: '' }) },
   tasks: { name: 'Tareas', w: 5, h: 5, glass: true, props: () => ({ items: [] }) },
   calendar: { name: 'Calendario', w: 6, h: 6, glass: true, props: () => ({}) },
@@ -160,7 +166,7 @@ function sanitizeProps(type: WidgetType, raw: any): Record<string, any> {
     case 'clock':
       return { seconds: bool(p.seconds, false), hour12: bool(p.hour12, false) };
     case 'shortcuts':
-      return { size: int(p.size, 32, 96, 52), labels: bool(p.labels, true), items: sanitizeShortcuts(p.items) };
+      return { title: str(p.title, 60), size: int(p.size, 32, 96, 52), labels: bool(p.labels, true), items: sanitizeShortcuts(p.items) };
     case 'notes':
       return { text: str(p.text, 20000) };
     case 'tasks':
@@ -250,11 +256,19 @@ export function mediaIds(state: NovaState): string[] {
 
 export const PRESETS: { name: string; patch: (s: NovaState) => void }[] = [
   {
-    name: 'Eclipse',
+    name: 'Prisma',
     patch: (s) => {
       const d = defaultState();
       s.theme = { ...d.theme };
       s.background = { ...d.background };
+    },
+  },
+  {
+    name: 'Eclipse',
+    patch: (s) => {
+      Object.assign(s.theme, { scheme: 'auto', accent: '#ff8a4c', text: '' });
+      s.theme.glass = { blur: 14, opacity: 0.16, saturation: 1.5, refraction: 0.7, tint: '#ffffff', radius: 26, shadow: 0.35 };
+      Object.assign(s.background, { kind: 'scene', scene: 'eclipse', dim: 0, blur: 0 });
     },
   },
   {

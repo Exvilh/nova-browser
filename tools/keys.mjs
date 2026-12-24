@@ -8,7 +8,7 @@ import { extensionId, path, writeJson } from './lib.mjs';
 mkdirSync(path('.secrets'), { recursive: true });
 const ids = { extensions: {}, updateKey: '' };
 
-for (const name of ['nova', 'nova-dark', 'ublock']) {
+for (const name of ['nova', 'nova-dark', 'ublock', 'window']) {
   const file = path('.secrets', `extension-${name}.pem`);
   if (!existsSync(file)) {
     const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });

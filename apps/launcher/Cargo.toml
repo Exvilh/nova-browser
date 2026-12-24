@@ -8,6 +8,7 @@ description = "NOVA Browser host process: profile setup, local services and sign
 [dependencies]
 base64 = "0.22"
 ed25519-dalek = "3"
+flate2 = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.10"
 ureq = "2"
