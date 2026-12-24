@@ -1,6 +1,6 @@
 # Estado del desarrollo
 
-Actualizado el 24 de diciembre de 2026. Versión publicada: 0.1.2. En preparación: 0.1.3. Chromium 159.0.8154.112.
+Actualizado el 24 de diciembre de 2026. Versión 0.1.3, Chromium 159.0.8154.112.
 
 **Resumen:** NOVA para Windows funciona, se instala y supera sus pruebas. Usa el motor compilado por Helium; **NOVA no ha compilado Chromium**. No hay aplicación para Android. El código, el instalador y el canal de actualizaciones están en [GitHub](https://github.com/Exvilh/nova-browser). El servidor de sincronización no está desplegado.
 
@@ -17,24 +17,25 @@ Actualizado el 24 de diciembre de 2026. Versión publicada: 0.1.2. En preparaci�
 | 7. Android | Solo análisis | Base elegida y pasos en [docs/ANDROID.md](docs/ANDROID.md) |
 | 8. Actualizaciones | Canal publicado | La publicación automática en GitHub no se ha probado: necesita el secreto `NOVA_UPDATE_KEY` |
 
-## 0.1.3: sin publicar
+## 0.1.3
 
-El código está terminado, pero **no se ha ejecutado en Windows**. Se preparó en una máquina Linux.
+Probada en Windows con GitHub Actions, en máquinas virtuales sin tarjeta gráfica. No se ha probado en un equipo físico.
 
 | Comprobado | Resultado |
 |---|---|
-| Unidades (Node) y tipos | 35 de 35 |
-| Pruebas de ajustes, ventana y archivos del motor (Rust), en Linux | 10 de 10 |
-| Lanzador completo | Compila para Windows con MinGW; sus pruebas no se han ejecutado |
-| Cambio de esquinas en el `chrome.dll` de Windows | Los seis sitios aparecen una vez; al deshacerlo, el archivo es idéntico al publicado |
-| Firmas de Widevine de Helium | Válidas en los archivos originales; dejan de serlo al cambiar un byte |
-| Aspecto, claro y oscuro | Visto en el Helium de Linux con el mismo cambio, no en el de Windows |
+| Unidades, lanzador, interfaz, privacidad, arranque, sincronización, tienda, actualización e instalador | Pasan |
+| Cápsulas en la barra y las pestañas | Vistas en capturas de Windows, en claro; el modo oscuro solo se ha visto en Linux |
+| Vídeo protegido (`tests/drm.test.mjs`) | Una película cifrada pública se reproduce con el aspecto de NOVA y con los archivos originales del motor |
+| Archivos originales | Idénticos a los que publica Helium, con sus firmas de Widevine válidas |
 
-Falta: las pruebas del navegador en Windows, reproducir un vídeo protegido (`tests/drm.test.mjs`, que aún no se ha ejecutado) y probar servicios de pago como Netflix con una cuenta.
+Límites:
+
+- La primera vez, tras aceptar Widevine, hay que recargar la página.
+- No se han probado servicios de pago como Netflix o Disney+, que necesitan una cuenta.
 
 ## Pruebas
 
-Son de la 0.1.2.
+Las cifras siguientes son de la 0.1.2.
 
 Ejecutadas en un solo equipo (Windows 11 Pro, i5-12400F, 32 GB, RTX 4060 Ti). No se ha probado en Windows 10.
 

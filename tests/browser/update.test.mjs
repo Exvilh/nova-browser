@@ -146,8 +146,8 @@ test('versions whose engine crashes or does not start are rolled back', async ()
     const back = await start();
     assert.equal(back.nova, good, `${v} was rolled back`);
     assert.equal(current().rolledBackFrom, v);
-    const pages = (await back.browser.targets()).filter((t) => t.type === 'page').map((t) => t.url);
-    assert.ok(!pages.includes('about:blank'), 'no blank tab is left behind');
+    // NOVA closes it a moment after the start.
+    await until(async () => !(await back.browser.targets()).some((t) => t.type === 'page' && t.url === 'about:blank'), { what: 'the blank tab to go' });
     await finish(back);
   }
 

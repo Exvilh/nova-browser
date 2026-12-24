@@ -189,7 +189,7 @@ function Privacy() {
           </div>
           <h2>Vídeo y música protegidos</h2>
           <div class="card">
-            <Toggle label="Permitir contenido protegido (DRM)" hint="La primera vez que un sitio lo pida, NOVA te preguntará antes de instalar Widevine, el módulo de Google" value={v.protectedContent !== false} onChange={(x) => set({ protectedContent: x })} />
+            <Toggle label="Permitir contenido protegido (DRM)" hint="La primera vez que un sitio lo pida, NOVA te preguntará antes de instalar Widevine, el módulo de Google. Después, recarga la página" value={v.protectedContent !== false} onChange={(x) => set({ protectedContent: x })} />
             {v.protectedContent !== false && (
               <Toggle label="Usar los archivos originales del motor" hint="Actívalo si un servicio como Netflix o Disney+ rechaza NOVA: algunos solo aceptan un navegador con sus archivos firmados. A cambio, las barras tienen esquinas menos redondas y el motor muestra su propio icono, el de Helium" value={v.originalEngine === true} onChange={(x) => set({ originalEngine: x })} />
             )}
