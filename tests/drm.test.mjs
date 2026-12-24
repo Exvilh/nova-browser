@@ -27,8 +27,8 @@ window.play = async () => {
       const r = await fetch('${LICENCE}', { method: 'POST', body: m.message });
       log.push(m.messageType + ' ' + r.status);
       await session.update(await r.arrayBuffer());
-      log.push('keys ' + [...session.keyStatuses.values()]);
     });
+    session.addEventListener('keystatuseschange', () => log.push('keys ' + [...session.keyStatuses.values()]));
     await session.generateRequest(e.initDataType, e.initData);
   });
   const source = new MediaSource();
@@ -38,7 +38,8 @@ window.play = async () => {
   buffer.appendBuffer(await (await fetch('${FILM}', { headers: { range: 'bytes=0-1500000' } })).arrayBuffer());
   await v.play();
 };
-play().catch((e) => log.push('error ' + e.name + ': ' + e.message));
+const t0 = Date.now();
+play().catch((e) => log.push('error after ' + (Date.now() - t0) + ' ms, ' + e.name + ': ' + e.message));
 </script>`;
 
 const profile = mkdtempSync(join(tmpdir(), 'nova-drm-'));
@@ -57,26 +58,39 @@ after(async () => {
   web.close();
 });
 
-async function plays(name) {
+const MOVES = 'v.currentTime > 2 && v.getVideoPlaybackQuality().totalVideoFrames > 20';
+
+/** Plays the film, saying yes to what NOVA asks. Reloads, as a person would, if the page gave up. */
+async function plays(name, { asks = false } = {}) {
   const p = await b.open(`http://127.0.0.1:${web.address().port}/`);
   await b.send('Target.activateTarget', { targetId: p.targetId });
-  // Installing Widevine is one question and using it on this site may be another.
   const answers = [];
+  const logs = [];
   let done = false;
   const answering = (async () => {
-    while (!done && answers.length < 3) answers.push(await pressButton(b, '^(Allow|Permitir)', 8).catch((e) => `no: ${e.message}`.slice(0, 300)));
+    while (asks && !done && answers.length < 3) answers.push(await pressButton(b, '^(Allow|Permitir)', 8).catch((e) => `no: ${e.message}`.slice(0, 300)));
   })();
   try {
-    await until(() => p.eval('v.currentTime > 2 && v.getVideoPlaybackQuality().totalVideoFrames > 20'), { what: 'the film to move', timeout: 90000, step: 500 });
+    await until(async () => {
+      if (await p.eval(MOVES)) return true;
+      const log = await p.eval('log');
+      if (!log.some((l) => l.startsWith('error'))) return false;
+      logs.push(...log);
+      await sleep(4000);
+      await p.send('Page.reload');
+      await sleep(1500);
+      return false;
+    }, { what: 'the film to move', timeout: 60000, step: 500 });
+    logs.push(...await p.eval('log'));
   } catch (e) {
-    throw new Error(`${e.message}; page: ${JSON.stringify(await p.eval('log'))}; buttons: ${JSON.stringify(answers)}; ${captureWindow(b, join(out, `drm-${name}-failed.png`))}`);
+    throw new Error(`${name}: ${e.message}; page: ${JSON.stringify(logs)} ${JSON.stringify(await p.eval('log').catch(() => 0))}; buttons: ${JSON.stringify(answers)}`);
   } finally {
     done = true;
+    console.log(await captureWindow(b, join(out, `film-${name}.png`)).catch((e) => e.message));
     await answering;
   }
-  const log = await p.eval('log');
-  console.log(name, JSON.stringify(log), JSON.stringify(answers));
-  assert.ok(log.some((l) => l.startsWith('keys') && l.includes('usable')), log.join());
+  console.log(name, JSON.stringify(logs), JSON.stringify(answers));
+  assert.ok(logs.some((l) => l.startsWith('keys') && l.includes('usable')), logs.join());
 }
 
 test('NOVA carries its shapes, and not a signature that would be false', () => {
@@ -85,11 +99,11 @@ test('NOVA carries its shapes, and not a signature that would be false', () => {
 });
 
 test('protected video plays after saying yes to Widevine', { timeout: 200000 }, async () => {
-  await plays('nova');
+  await plays('first', { asks: true });
   const start = await b.open('chrome://newtab/');
   await b.send('Target.activateTarget', { targetId: start.targetId });
   await sleep(2500);
-  console.log(captureWindow(b, join(out, 'window-first.png')));
+  console.log(await captureWindow(b, join(out, 'window-first.png')));
 });
 
 test('with the original files the engine is the one its author signed, and it plays too', { timeout: 240000 }, async () => {
@@ -100,11 +114,11 @@ test('with the original files the engine is the one its author signed, and it pl
   b = await launchNova({ profile, keepProfile: true });
   for (const name of ['chrome.exe', 'chrome.dll', 'chrome.exe.sig', 'chrome.dll.sig']) assert.equal(hash(join(engine, name)), hash(join(engineSource(), name)), name);
   await sleep(2500);
-  console.log(captureWindow(b, join(out, 'window-original.png')));
+  console.log(await captureWindow(b, join(out, 'window-original.png')));
   await plays('original');
 });
 
-test('and back to its own look', { timeout: 120000 }, async () => {
+test('and back to its own look, where it still plays', { timeout: 200000 }, async () => {
   const hub = await b.open(page('hub.html'));
   const { port } = await hostStatus(hub);
   await hub.eval(`fetch('http://127.0.0.1:${port}/api/settings', { method: 'POST', body: '{"originalEngine":false,"colorScheme":1}' }).then(r => r.json())`);
@@ -113,9 +127,10 @@ test('and back to its own look', { timeout: 120000 }, async () => {
   assert.equal(existsSync(join(engine, 'chrome.dll.sig')), false);
   assert.equal(hash(join(engine, 'chrome.exe')), hash(join(engine, 'look', 'nova', 'chrome.exe')));
   await sleep(2500);
-  console.log(captureWindow(b, join(out, 'window-light.png')));
+  console.log(await captureWindow(b, join(out, 'window-light.png')));
   await b.close();
   b = await launchNova({ profile, keepProfile: true });
   await sleep(2500);
-  console.log(captureWindow(b, join(out, 'window-second.png')));
+  console.log(await captureWindow(b, join(out, 'window-second.png')));
+  await plays('nova');
 });
