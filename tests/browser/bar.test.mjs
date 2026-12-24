@@ -81,7 +81,7 @@ test('the address goes where it says, and the page does not see the keys', async
   await until(() => tab.eval('location.pathname === "/plain"'), { what: 'the page asked for' });
 });
 
-test('its buttons open, change and close tabs', async () => {
+test('its button opens a tab with the start page', async () => {
   const count = (await pages()).length;
   await until(() => find(tab, 'side'), { what: 'the bar' });
   await tab.send('DOM.enable');
