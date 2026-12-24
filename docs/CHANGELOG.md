@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.1.2
+
+- NOVA se instala y arranca en ordenadores que no tienen las bibliotecas de Visual C++. La 0.1.1 mostraba en ellos el aviso de que falta VCRUNTIME140.dll.
+
 ## 0.1.1
 
 - Primera versión publicada, con canal de actualizaciones.

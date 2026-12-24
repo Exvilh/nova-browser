@@ -1,6 +1,6 @@
 # Estado del desarrollo
 
-Actualizado el 24 de diciembre de 2026. Versión 0.1.1, Chromium 159.0.8154.112.
+Actualizado el 24 de diciembre de 2026. Versión 0.1.2, Chromium 159.0.8154.112.
 
 **Resumen:** NOVA para Windows funciona, se instala y supera sus pruebas. Usa el motor compilado por Helium; **NOVA no ha compilado Chromium**. No hay aplicación para Android. El código, el instalador y el canal de actualizaciones están en [GitHub](https://github.com/Exvilh/nova-browser). El servidor de sincronización no está desplegado.
 

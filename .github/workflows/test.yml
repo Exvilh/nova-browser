@@ -51,6 +51,10 @@ jobs:
           if ('${{ matrix.part }}' -eq 'installer') {
             node tools/package.mjs --unsigned
             if ($LASTEXITCODE) { exit 1 }
+            # A new computer has no Visual C++ libraries and no tools in PATH; this one does.
+            Get-ChildItem "$env:SystemRoot\System32" -File | Where-Object Name -match '^(vcruntime|msvcp|concrt|vccorlib|vcomp)\d' | Rename-Item -NewName { "$($_.Name).away" }
+            $env:PATH = "$(Split-Path (Get-Command node).Source);$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+            if (where.exe vcruntime140.dll 2>$null) { Write-Error 'The library is still there'; exit 1 }
             node --test --test-force-exit tests/installer.test.mjs
           } else {
             node tests/browser/run.mjs ${{ matrix.part }}

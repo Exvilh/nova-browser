@@ -37,6 +37,8 @@ step('launcher');
 // Error messages carry source paths; without this they would name the user who builds.
 const cargoHome = process.env.CARGO_HOME ?? join(homedir(), '.cargo');
 const flags = [[cargoHome, 'cargo'], [process.env.RUSTUP_HOME ?? join(homedir(), '.rustup'), 'rustup'], [path(), 'nova']].map(([from, to]) => `--remap-path-prefix=${from}=${to}`);
+// The Visual C++ library goes inside: a new Windows does not have it, and NOVA would not start.
+flags.push('-Ctarget-feature=+crt-static');
 execFileSync('cargo', ['build', '--release', '--quiet'], { cwd: path('apps', 'launcher'), stdio: 'inherit', env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join('\x1f') } });
 const launcher = path('apps', 'launcher', 'target', 'release', 'nova.exe');
 cpSync(launcher, join(root, 'nova.exe'));

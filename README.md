@@ -4,7 +4,7 @@ Navegador para Windows 10 y 11 basado en Chromium: privado, muy personalizable, 
 
 ![Página de inicio de NOVA](docs/img/inicio.png)
 
-Estado: primera versión funcional para Windows (0.1.1). Android todavía no está compilado. Lo que funciona, lo que se ha probado y lo que falta está en [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+Estado: primera versión funcional para Windows (0.1.2). Android todavía no está compilado. Lo que funciona, lo que se ha probado y lo que falta está en [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
 ## Qué incluye
 

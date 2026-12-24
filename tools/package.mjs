@@ -18,6 +18,7 @@ const local = process.argv.includes('--unsigned'); // to try an installer withou
 const info = readJson(join(built, 'nova.json'));
 if (info.version !== v) throw new Error('dist/NOVA is from another version. Run: npm run build');
 
+if (spawnSync(process.execPath, ['--test', 'tests/dependencies.test.mjs'], { cwd: path(), stdio: 'inherit' }).status !== 0) throw new Error('NOVA would not start on every computer: nothing was packaged.');
 if (!local) {
   for (const args of [['--test', 'tests/unit/*.test.mjs'], ['tests/browser/run.mjs']]) {
     console.log(`- ${args.join(' ')}`);
