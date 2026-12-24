@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [core privacy, relaunch sync, store, update, installer]
+        part: [core privacy, relaunch sync, store, update, drm, installer]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,12 +66,14 @@ jobs:
             if (-not $old.WaitForExit(60000)) { $old.Kill(); 'NOVA 0.1.1: stopped by a Windows message' } else { 'NOVA 0.1.1: exit 0x{0:X8}' -f $old.ExitCode }
             if (Test-Path "$env:RUNNER_TEMP\old\current.json") { Write-Error 'NOVA 0.1.1 installed: the libraries are still there'; exit 1 }
             node --test --test-force-exit tests/installer.test.mjs
+          } elseif ('${{ matrix.part }}' -eq 'drm') {
+            node --test --test-force-exit tests/drm.test.mjs
           } else {
             node tests/browser/run.mjs ${{ matrix.part }}
           }
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ failure() || matrix.part == 'drm' }}
         with:
           name: pictures-${{ matrix.part }}
           path: tests/output

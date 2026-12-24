@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { buildExtensions } from './build-extensions.mjs';
 import { engineSource, lock, path, readJson, version, writeJson } from './lib.mjs';
+import { dress } from './look.mjs';
 import { rebrand } from './rebrand.mjs';
 
 const v = version();
@@ -21,6 +22,9 @@ if (!quick || !existsSync(join(target, 'engine', 'chrome.exe'))) {
   cpSync(engineSource(), join(target, 'engine'), { recursive: true });
   const { strings, logos } = rebrand(join(target, 'engine'), v);
   step(`branding: ${strings} strings, ${logos} logos`);
+  const { shapes, error } = dress(join(target, 'engine'), engineSource());
+  if (shapes) step('shapes');
+  else console.log(`${process.env.GITHUB_ACTIONS ? '::warning::' : 'warning: '}the engine keeps its own corners (${error})`);
 }
 
 step('extensions');

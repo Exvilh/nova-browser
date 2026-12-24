@@ -1,6 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { type HostStatus, host } from './host';
 import { type Shortcut, type Widget, safeUrl, uid } from './model';
+import { getSettings } from './settings';
 import { mediaUrl } from './store';
 
 export interface WidgetProps {
@@ -118,7 +120,15 @@ function SiteIcon({ url, title }: { url: string; title: string }) {
     Promise.all([globe, bytes(favicon(url))]).then(([a, b]) => setKnown(a !== b), () => setKnown(false));
   }, [url]);
   if (known === null) return null;
-  return known ? <img src={favicon(url)} alt="" /> : <b class="initial" aria-hidden="true">{(title.trim() || new URL(url).hostname)[0]?.toUpperCase()}</b>;
+  return known ? <img src={favicon(url)} alt="" /> : <b class="initial" aria-hidden="true" style={{ '--hue': hue(url) }}>{(title.trim() || new URL(url).hostname)[0]?.toUpperCase()}</b>;
+}
+
+/** Each site keeps its own colour, picked from a set that suits white letters. */
+const HUES = [212, 262, 338, 12, 28, 152, 176, 196];
+function hue(url: string) {
+  let n = 0;
+  for (const c of new URL(url).hostname.replace(/^www\./, '')) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+  return HUES[n % HUES.length];
 }
 
 export function Icon({ item }: { item: Shortcut }) {
@@ -135,7 +145,7 @@ export function Icon({ item }: { item: Shortcut }) {
 }
 
 function Shortcuts({ widget, editing }: WidgetProps) {
-  const { items, size, labels } = widget.props as { items: Shortcut[]; size: number; labels: boolean };
+  const { items, size, labels, title } = widget.props as { items: Shortcut[]; size: number; labels: boolean; title: string };
   const [open, setOpen] = useState<string | null>(null);
   const folder = items.find((i) => i.id === open);
   useEffect(() => {
@@ -158,6 +168,8 @@ function Shortcuts({ widget, editing }: WidgetProps) {
   };
 
   return (
+    <section class="titled">
+    {title && <h2>{title}</h2>}
     <div class="shortcuts" style={{ '--icon': `${size}px`, '--n': Math.max(1, folder ? folder.children!.length + 1 : items.length) }}>
       {folder ? (
         <>
@@ -169,6 +181,7 @@ function Shortcuts({ widget, editing }: WidgetProps) {
         </>
       ) : items.length ? items.map(tile) : <p class="empty">Añade accesos desde NOVA Studio.</p>}
     </div>
+    </section>
   );
 }
 
@@ -291,7 +304,84 @@ function Picture({ widget }: WidgetProps) {
   return url ? <img class="picture" src={url} alt="" style={{ objectFit: widget.props.fit }} draggable={false} /> : null;
 }
 
+/** The protections that are on right now, read from the browser. */
+function Privacy({ editing }: WidgetProps) {
+  const [checks, setChecks] = useState<[string, boolean][] | null>(null);
+  useEffect(() => {
+    let live = true;
+    Promise.all([
+      host<HostStatus>('status').then((s) => s.settings.values, () => null),
+      getSettings(),
+      chrome.management.getAll(),
+    ]).then(([v, s, extensions]) => {
+      const list: [string, boolean][] = [
+        ['Anuncios y rastreadores', extensions.some((e) => e.enabled && e.name.startsWith('uBlock Origin'))],
+        ['Cookies de terceros', s.blockThirdPartyCookies],
+      ];
+      if (v) list.push(['Sitios sin cifrar', v.httpsOnly === true], ['DNS a la vista', v.dohMode === 'secure'], ['Huella digital', v.fingerprintNoise !== false]);
+      if (live) setChecks(list);
+    });
+    return () => void (live = false);
+  }, []);
+  if (!checks) return null;
+  const off = checks.filter(([, on]) => !on).length;
+  return (
+    <a class={`privacy ${off ? 'warn' : 'good'}`} href={editing ? undefined : 'hub.html'}>
+      <svg class="shield" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.500 4 4.800v4.400c0 3.900 2.500 6.700 6 8.300 3.500-1.600 6-4.400 6-8.300V4.800z" />{off ? <path d="M10 7v3.500M10 13v.01" /> : <path d="m7.300 9.800 2 2 3.600-3.900" />}</svg>
+      <div>
+        <h2>Privacidad</h2>
+        <p>{off ? `Hay ${off === 1 ? 'una protección desactivada' : `${off} protecciones desactivadas`}.` : 'NOVA está bloqueando esto en todos los sitios.'}</p>
+        <ul>{checks.map(([name, on]) => <li key={name} class={on ? 'on' : 'off'}>{name}<span class="unseen">{on ? ': bloqueado' : ': permitido'}</span></li>)}</ul>
+      </div>
+    </a>
+  );
+}
+
+interface Place { key: string; title: string; url: string; open?: () => void }
+function Places({ title, items, empty, editing }: { title: string; items: Place[] | null; empty: string; editing: boolean }) {
+  return (
+    <section class="places">
+      <h2>{title}</h2>
+      {items && !items.length && <p class="empty">{empty}</p>}
+      <ul>
+        {items?.map((p) => (
+          <li key={p.key}>
+            <a href={editing ? undefined : p.url} onClick={(e) => { if (p.open && !editing) { e.preventDefault(); p.open(); } }}>
+              <Icon item={{ id: p.key, title: p.title, url: p.url, image: '' }} />
+              <span class="label">{p.title || p.url}</span>
+              <small>{new URL(p.url).hostname.replace(/^www\./, '')}</small>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const isWeb = (url?: string): url is string => /^https?:/.test(url ?? '');
+
+function Frequent({ editing }: WidgetProps) {
+  const [items, setItems] = useState<Place[] | null>(null);
+  useEffect(() => void chrome.topSites.get().then((l) => setItems(l.filter((s) => isWeb(s.url)).slice(0, 12).map((s) => ({ key: s.url, title: s.title, url: s.url })))), []);
+  return <Places title="Visitados con frecuencia" items={items} editing={editing} empty="Aquí aparecerán los sitios que más visites." />;
+}
+
+function Recent({ editing }: WidgetProps) {
+  const [items, setItems] = useState<Place[] | null>(null);
+  useEffect(() => {
+    const read = async () => {
+      const closed = await chrome.sessions.getRecentlyClosed();
+      const tabs = closed.flatMap((s) => (s.tab ? [s.tab] : s.window?.tabs ?? [])).filter((t) => isWeb(t.url));
+      setItems(tabs.slice(0, 12).map((t, i) => ({ key: t.sessionId ?? String(i), title: t.title ?? '', url: t.url!, open: t.sessionId ? () => void chrome.sessions.restore(t.sessionId!) : undefined })));
+    };
+    read();
+    chrome.sessions.onChanged.addListener(read);
+    return () => chrome.sessions.onChanged.removeListener(read);
+  }, []);
+  return <Places title="Cerradas hace poco" items={items} editing={editing} empty="Aquí aparecerán las pestañas que cierres." />;
+}
+
 export const VIEWS: Record<Widget['type'], (p: WidgetProps) => any> = {
   clock: Clock, analog: Analog, date: DateLine, search: Search, shortcuts: Shortcuts, notes: Notes,
-  tasks: Tasks, calendar: Calendar, weather: Weather, memory: Memory, image: Picture,
+  tasks: Tasks, calendar: Calendar, weather: Weather, memory: Memory, image: Picture, privacy: Privacy, frequent: Frequent, recent: Recent,
 };

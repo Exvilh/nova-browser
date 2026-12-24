@@ -1,0 +1,121 @@
+// Protected video, with the real nova.exe, Google's Widevine and a public test film.
+// It needs the Internet, so it is not one of the tests that decide a release.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
+import http from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { engineSource, path, version } from '../tools/lib.mjs';
+import { captureWindow, hostStatus, launchNova, page, pressButton, sleep, until } from './lib/nova.mjs';
+
+const FILM = 'https://storage.googleapis.com/shaka-demo-assets/angel-one-widevine/v-0240p-0400k-libx264.mp4';
+const LICENCE = 'https://cwip-shaka-proxy.appspot.com/no_auth';
+const PLAYER = `<!doctype html><meta charset="utf-8"><title>protegido</title><video id="v" muted width="640" height="480"></video><script>
+window.log = [];
+window.play = async () => {
+  const type = 'video/mp4; codecs="avc1.4d401f"';
+  const access = await navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{ initDataTypes: ['cenc'], videoCapabilities: [{ contentType: type, robustness: 'SW_SECURE_CRYPTO' }] }]);
+  log.push('access');
+  const keys = await access.createMediaKeys();
+  await v.setMediaKeys(keys);
+  v.addEventListener('encrypted', async (e) => {
+    if (window.session) return;
+    window.session = keys.createSession();
+    session.addEventListener('message', async (m) => {
+      const r = await fetch('${LICENCE}', { method: 'POST', body: m.message });
+      log.push(m.messageType + ' ' + r.status);
+      await session.update(await r.arrayBuffer());
+      log.push('keys ' + [...session.keyStatuses.values()]);
+    });
+    await session.generateRequest(e.initDataType, e.initData);
+  });
+  const source = new MediaSource();
+  v.src = URL.createObjectURL(source);
+  await new Promise((r) => source.addEventListener('sourceopen', r, { once: true }));
+  const buffer = source.addSourceBuffer(type);
+  buffer.appendBuffer(await (await fetch('${FILM}', { headers: { range: 'bytes=0-1500000' } })).arrayBuffer());
+  await v.play();
+};
+play().catch((e) => log.push('error ' + e.name + ': ' + e.message));
+</script>`;
+
+const profile = mkdtempSync(join(tmpdir(), 'nova-drm-'));
+const engine = path('dist', 'NOVA', 'versions', version(), 'engine');
+const out = path('tests', 'output');
+const hash = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
+let web, b;
+before(async () => {
+  mkdirSync(out, { recursive: true });
+  web = http.createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(PLAYER); });
+  await new Promise((ok) => web.listen(0, '127.0.0.1', ok));
+  b = await launchNova({ profile, keepProfile: true });
+});
+after(async () => {
+  if (b?.proc.exitCode === null) await b.close();
+  web.close();
+});
+
+async function plays(name) {
+  const p = await b.open(`http://127.0.0.1:${web.address().port}/`);
+  await b.send('Target.activateTarget', { targetId: p.targetId });
+  // Installing Widevine is one question and using it on this site may be another.
+  const answers = [];
+  let done = false;
+  const answering = (async () => {
+    while (!done && answers.length < 3) answers.push(await pressButton(b, '^(Allow|Permitir)', 8).catch((e) => `no: ${e.message}`.slice(0, 300)));
+  })();
+  try {
+    await until(() => p.eval('v.currentTime > 2 && v.getVideoPlaybackQuality().totalVideoFrames > 20'), { what: 'the film to move', timeout: 90000, step: 500 });
+  } catch (e) {
+    throw new Error(`${e.message}; page: ${JSON.stringify(await p.eval('log'))}; buttons: ${JSON.stringify(answers)}; ${captureWindow(b, join(out, `drm-${name}-failed.png`))}`);
+  } finally {
+    done = true;
+    await answering;
+  }
+  const log = await p.eval('log');
+  console.log(name, JSON.stringify(log), JSON.stringify(answers));
+  assert.ok(log.some((l) => l.startsWith('keys') && l.includes('usable')), log.join());
+}
+
+test('NOVA carries its shapes, and not a signature that would be false', () => {
+  for (const name of ['chrome.exe.sig', 'chrome.dll.sig']) assert.equal(existsSync(join(engine, name)), false);
+  assert.ok(JSON.parse(readFileSync(join(engine, 'look', 'chrome.dll.json'))).changes.length >= 6);
+});
+
+test('protected video plays after saying yes to Widevine', { timeout: 200000 }, async () => {
+  await plays('nova');
+  const start = await b.open('chrome://newtab/');
+  await b.send('Target.activateTarget', { targetId: start.targetId });
+  await sleep(2500);
+  console.log(captureWindow(b, join(out, 'window-first.png')));
+});
+
+test('with the original files the engine is the one its author signed, and it plays too', { timeout: 240000 }, async () => {
+  const hub = await b.open(page('hub.html'));
+  const { port } = await hostStatus(hub);
+  await hub.eval(`fetch('http://127.0.0.1:${port}/api/settings', { method: 'POST', body: '{"originalEngine":true}' }).then(r => r.json())`);
+  await b.close();
+  b = await launchNova({ profile, keepProfile: true });
+  for (const name of ['chrome.exe', 'chrome.dll', 'chrome.exe.sig', 'chrome.dll.sig']) assert.equal(hash(join(engine, name)), hash(join(engineSource(), name)), name);
+  await sleep(2500);
+  console.log(captureWindow(b, join(out, 'window-original.png')));
+  await plays('original');
+});
+
+test('and back to its own look', { timeout: 120000 }, async () => {
+  const hub = await b.open(page('hub.html'));
+  const { port } = await hostStatus(hub);
+  await hub.eval(`fetch('http://127.0.0.1:${port}/api/settings', { method: 'POST', body: '{"originalEngine":false,"colorScheme":1}' }).then(r => r.json())`);
+  await b.close();
+  b = await launchNova({ profile, keepProfile: true });
+  assert.equal(existsSync(join(engine, 'chrome.dll.sig')), false);
+  assert.equal(hash(join(engine, 'chrome.exe')), hash(join(engine, 'look', 'nova', 'chrome.exe')));
+  await sleep(2500);
+  console.log(captureWindow(b, join(out, 'window-light.png')));
+  await b.close();
+  b = await launchNova({ profile, keepProfile: true });
+  await sleep(2500);
+  console.log(captureWindow(b, join(out, 'window-second.png')));
+});

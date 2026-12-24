@@ -1,12 +1,14 @@
 /* Shared by the start page, Studio and the hub. */
 :root {
-  --accent: #ff8a4c;
+  --accent: #0070f0;
+  --on-accent: #fff;
+  --warn: #ffb340;
   --font: "Segoe UI Variable Display";
   --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --weight: 400;
   --tint: #fff;
   --fill: 16%;
-  --radius: 26px;
+  --radius: 28px;
   --shadow: 0.35;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --t: 260ms;
@@ -21,6 +23,7 @@
 }
 :root[data-scheme="light"] {
   color-scheme: light;
+  --warn: #a85a00;
   --text: #13202b;
   --panel: #f4f7f8;
   --page: #e8edf0;
@@ -37,16 +40,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [hidden] { display: none !important; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 button { cursor: default; border: 0; background: none; }
 .studio button, .hub button, .hub .button {
-  padding: 7px 13px; border-radius: 10px; background: var(--hover); text-decoration: none;
+  padding: 7px 15px; border-radius: 99px; background: var(--hover); text-decoration: none;
   transition: background var(--t), scale var(--t) var(--ease);
 }
 .studio button:hover, .hub button:hover, .hub .button:hover { background: var(--press); }
 .studio button:active, .hub button:active { scale: 0.97; }
 .studio button:disabled, .hub button:disabled { opacity: 0.4; }
-.studio button.primary, .hub button.primary { background: var(--accent); color: #16100b; font-weight: 600; }
+.studio button.primary, .hub button.primary { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .studio button.primary:hover, .hub button.primary:hover { background: color-mix(in srgb, var(--accent) 86%, white); }
 
 /* Controls */

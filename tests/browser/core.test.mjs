@@ -32,7 +32,7 @@ test('the first window opens on the NOVA start page', async () => {
     return list.length === 1 && list[0].url.startsWith('chrome://newtab') && list;
   }, { what: 'a single start page' });
   tab = await b.attach(pages[0].targetId);
-  await until(() => tab.eval('document.querySelectorAll(".widget").length === 4'));
+  await until(() => tab.eval('document.querySelectorAll(".widget").length === 3'));
   assert.equal(await tab.eval('location.href'), page('newtab.html'));
 });
 
@@ -65,25 +65,26 @@ test('web pages cannot use the local service', async () => {
 test('Studio moves, resizes, undoes and saves', async () => {
   await click('[aria-label="Abrir NOVA Studio"]');
   await sleep(600);
+  await until(() => tab.eval(`[...document.querySelectorAll('.widget')].every(w => w.offsetWidth > 100 && w.offsetHeight > 20)`), { what: 'every widget to have a size' });
   const cell = await tab.eval('(r => ({ x: r.width / 24, y: r.height / 14 }))(document.querySelector(".board").getBoundingClientRect())');
-  const from = await centre('.widget.clock');
+  const from = await centre('.widget.privacy');
   await tab.drag(from, { x: from.x + cell.x * 3, y: from.y + cell.y });
-  await until(async () => (await widget('clock'))?.x === 9, { what: 'the clock to move' });
-  assert.equal((await widget('clock')).y, 2);
+  await until(async () => (await widget('privacy'))?.x === 7, { what: 'the widget to move' });
+  assert.equal((await widget('privacy')).y, 10);
 
   await sleep(250);
-  const grip = await centre('.widget.clock .grip');
+  const grip = await centre('.widget.privacy .grip');
   const under = await tab.eval(`document.elementFromPoint(${grip.x}, ${grip.y})?.className`);
-  await tab.drag(grip, { x: grip.x - cell.x * 2, y: grip.y + cell.y });
-  await until(async () => (await widget('clock')).w === 10, { what: 'the clock to shrink' }).catch(async (e) => {
-    throw new Error(`${e.message}: pressed ${JSON.stringify(grip)} on "${under}", saved ${JSON.stringify(await widget('clock'))}, shown ${await tab.eval('document.querySelector(".widget.clock").style.cssText')}`);
+  await tab.drag(grip, { x: grip.x - cell.x * 2, y: grip.y - cell.y });
+  await until(async () => (await widget('privacy')).w === 14, { what: 'the widget to shrink' }).catch(async (e) => {
+    throw new Error(`${e.message}: pressed ${JSON.stringify(grip)} on "${under}", saved ${JSON.stringify(await widget('privacy'))}, shown ${await tab.eval('document.querySelector(".widget.privacy").style.cssText')}`);
   });
-  assert.equal((await widget('clock')).h, 4);
+  assert.equal((await widget('privacy')).h, 2);
 
   await tab.key('ArrowDown');
-  await until(async () => (await widget('clock')).y === 3, { what: 'the keyboard to move it' });
+  await until(async () => (await widget('privacy')).y === 11, { what: 'the keyboard to move it' });
   await tab.key('z', 2);
-  await until(async () => (await widget('clock')).y === 2, { what: 'undo' });
+  await until(async () => (await widget('privacy')).y === 10, { what: 'undo' });
 });
 
 test('Studio adds a note and an own picture as wallpaper', async () => {

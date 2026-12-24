@@ -1,7 +1,7 @@
 // Gives the engine NOVA's name and icon, as its licence requires of a modified
 // version. Only resources change: strings, icons and version information. The
 // credits, copyright notices and source links of the original stay in place.
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import * as ResEdit from 'resedit';
@@ -101,7 +101,7 @@ export function rebrand(dir, version) {
   const logos = rebrandLogos(dir);
   rebrandStoreButton(dir);
   for (const name of ['chrome.exe', 'chrome_proxy.exe', 'notification_helper.exe']) rebrandExecutable(join(dir, name), version);
-  // Not used by NOVA: the engine's own updater, and signatures of files that changed.
-  for (const name of ['helium_update_helper.exe', 'chrome.exe.sig']) if (existsSync(join(dir, name))) rmSync(join(dir, name));
+  // NOVA has its own updater.
+  rmSync(join(dir, 'helium_update_helper.exe'), { force: true });
   return { strings, logos };
 }

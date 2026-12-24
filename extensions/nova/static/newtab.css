@@ -8,7 +8,7 @@ body { overflow: hidden; background: #0c1a28; }
 @keyframes appear { from { opacity: 0; } }
 
 /* The board stays clear of the Studio panel while editing. */
-.board { position: absolute; inset: 12px 24px; transition: right 380ms var(--ease); }
+.board { --gap: 6px; position: absolute; inset: 12px 24px; transition: right 380ms var(--ease); }
 :root[data-motion="0"] .board { transition: none; }
 .editing .board {
   right: 396px;
@@ -57,18 +57,23 @@ body { overflow: hidden; background: #0c1a28; }
 .analog .hour { stroke-width: 3.600; }
 .analog .pin { fill: var(--accent); }
 
-.search { display: flex; align-items: center; height: 100%; padding: 0 max(16px, 2cqw); gap: 12px; }
+/* A capsule, like the address bar above it. */
+.widget.search { border-radius: 999px; }
+.search { display: flex; align-items: center; height: 100%; padding: 0 clamp(16px, 3cqw, 22px); gap: 12px; }
 .search svg { flex: none; width: 20px; fill: none; stroke: var(--soft); stroke-width: 1.800; stroke-linecap: round; }
 .search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-size: 17px; }
 .search input::placeholder { color: var(--soft); }
 .widget.search:focus-within { outline: 2px solid color-mix(in srgb, var(--accent) 80%, transparent); outline-offset: 2px; }
 
 /* Tiles shrink when the rows that fit cannot hold them all at full size. */
+.titled { display: flex; flex-direction: column; height: 100%; }
+.titled:has(> h2) .shortcuts { align-content: start; justify-content: space-between; }
+.titled h2, .places h2 { flex: none; padding: 8px 14px 2px; font: 680 19px/1.3 var(--ui); letter-spacing: -0.015em; }
 .shortcuts .shortcuts {
   --full: calc(var(--icon) + 36px);
-  --rows: max(1, round(down, (100cqh - 14px) / (var(--full) + 14px)));
+  --rows: max(1, round(down, (100cqh - 50px) / (var(--full) + 14px)));
   --tile: clamp(54px, (100cqw - 24px) / round(up, var(--n) / var(--rows)) - 6px, var(--full));
-  display: flex; flex-wrap: wrap; align-content: safe center; justify-content: center; gap: 10px 6px; height: 100%; padding: 12px; overflow-y: auto; scrollbar-width: none; }
+  display: flex; flex-wrap: wrap; align-content: safe center; justify-content: center; gap: 10px 6px; flex: 1; min-height: 0; padding: 4px 6px; overflow-y: auto; scrollbar-width: none; }
 .tile { --icon-now: min(var(--icon), var(--tile) - 12px); display: grid; justify-items: center; gap: 7px; width: var(--tile); padding: 8px 2px; border-radius: 16px; text-decoration: none; font: 13px var(--ui); transition: background var(--t); }
 .tile > * { --icon: var(--icon-now); }
 .tile:hover { background: var(--hover); }
@@ -79,7 +84,13 @@ body { overflow: hidden; background: #0c1a28; }
 .icon.folder { grid-template-columns: 1fr 1fr; padding: 15%; gap: 8%; background: color-mix(in srgb, #fff 34%, transparent); }
 .icon.folder span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 27%; background: #ffffffe0; overflow: hidden; }
 .icon.folder img { width: 74%; height: 74%; }
-.initial { font: 650 calc(var(--icon, 32px) * 0.46)/1 var(--font); color: #1d3444; }
+/* A site without an icon of its own gets a tile of its own colour. */
+.initial {
+  display: grid; place-items: center; width: 100%; height: 100%; color: #fff;
+  font: 640 calc(var(--icon, 32px) * 0.46)/1 var(--font), var(--ui);
+  background: linear-gradient(170deg, hsl(var(--hue, 212) 78% 54%), hsl(var(--hue, 212) 82% 38%));
+}
+.tile > .icon { box-shadow: 0 6px 16px -6px rgb(2 10 18 / 0.45), inset 0 0 0 0.500px #ffffff59; }
 .icon.folder .initial { font-size: calc(var(--icon, 32px) * 0.2); }
 .private { display: grid; place-content: center; justify-items: center; gap: 26px; height: 100%; padding: 24px; text-align: center; }
 .private h1 { font: var(--weight) 44px/1.1 var(--font); letter-spacing: -0.02em; }
@@ -89,6 +100,29 @@ body { overflow: hidden; background: #0c1a28; }
 .tile:active .icon { scale: 0.96; }
 .tile.back .icon { background: var(--hover); }
 .tile.back svg { width: 45%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* What is protected right now. */
+.privacy .privacy { display: flex; align-items: center; gap: 20px; height: 100%; padding: 14px 26px; text-decoration: none; font-family: var(--ui); }
+.privacy .privacy > div { flex: 1; min-width: 0; }
+.privacy .shield { flex: none; width: min(48px, 44cqh); fill: none; stroke: color-mix(in srgb, var(--accent) 55%, var(--text)); stroke-width: 1.300; stroke-linecap: round; stroke-linejoin: round; }
+.privacy .shield path:first-child { fill: color-mix(in srgb, var(--accent) 24%, transparent); }
+.privacy .warn .shield { stroke: var(--warn); }
+.privacy .warn .shield path:first-child { fill: color-mix(in srgb, var(--warn) 22%, transparent); }
+.privacy h2 { font: 680 17px/1.3 var(--ui); letter-spacing: -0.01em; }
+.privacy p { margin-bottom: 10px; }
+.privacy ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; }
+.privacy li { padding: 3px 11px; border-radius: 99px; background: var(--hover); font-size: 13px; white-space: nowrap; }
+.privacy li::before { content: "✓"; margin-right: 6px; font-weight: 700; }
+.privacy .off::before { content: "!"; color: var(--warn); }
+@container (height < 116px) { .privacy ul { display: none; } .privacy p { margin: 0; } }
+
+.places { display: flex; flex-direction: column; height: 100%; padding: 6px 6px 8px; font-family: var(--ui); }
+.places ul { flex: 1; min-height: 0; list-style: none; overflow-y: auto; scrollbar-width: none; }
+.places li a { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 11px; padding: 6px 12px; border-radius: 12px; text-decoration: none; }
+.places li a:hover { background: var(--hover); }
+.places .icon { --icon: 28px; }
+.places .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.places small { color: var(--soft); font-size: 12px; }
 
 .notes { width: 100%; height: 100%; padding: 18px; border: 0; resize: none; background: none; outline: none; font: 15px/1.5 var(--font), var(--ui); }
 .notes::placeholder { color: var(--soft); }
@@ -106,7 +140,7 @@ body { overflow: hidden; background: #0c1a28; }
 .calendar h2::first-letter { text-transform: uppercase; }
 .calendar .grid { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 1fr; place-items: center; font-size: min(14px, 5.500cqh); font-variant-numeric: tabular-nums; }
 .calendar abbr { color: var(--soft); }
-.calendar .today { display: grid; place-items: center; width: 2.100em; height: 2.100em; border-radius: 50%; background: var(--accent); color: #16100b; font-weight: 700; }
+.calendar .today { display: grid; place-items: center; width: 2.100em; height: 2.100em; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .weather .weather { display: grid; grid-template: auto auto / auto 1fr; align-content: center; column-gap: 16px; height: 100%; padding: 16px 20px; font-family: var(--ui); }
 .weather .now { grid-row: span 3; align-self: center; font: var(--weight) min(56px, 50cqh)/1 var(--font); letter-spacing: -0.03em; }
 .weather .place { font-weight: 600; }

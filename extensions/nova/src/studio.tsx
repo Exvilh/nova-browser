@@ -278,10 +278,11 @@ function WindowTab({ say, accent }: Say & { accent: string }) {
         options={[[3, 'Barra arriba, pestañas debajo'], [1, 'Compacta, en una sola fila'], [0, 'Pestañas arriba'], [2, 'Pestañas en barra lateral']]} />
       {v.layout === 2 && <Toggle label="Barra lateral a la derecha" value={on('tabsOnRight', false)} onChange={(x) => set({ tabsOnRight: x })} />}
       <Select label="Aspecto" value={v.colorScheme ?? 0} options={[[0, 'Como el sistema'], [1, 'Claro'], [2, 'Oscuro']]} onChange={(colorScheme) => set({ colorScheme })} />
+      <Toggle label="Ventana de cristal" hint="La ventana toma los colores de tu fondo" value={on('windowGlass')} onChange={(x) => set({ windowGlass: x })} />
       <Color label="Color de la ventana" value={fromArgb(v.accent) || accent} onChange={(c, commit) => commit && set({ accent: toArgb(c), grayscale: false })}>
         {!v.grayscale && fromArgb(v.accent) && <button onClick={(e) => { e.preventDefault(); set({ accent: 0, grayscale: true }); }}>Neutro</button>}
       </Color>
-      <Select label="Tamaño de la interfaz" value={v.density ?? 0} options={[[0, 'Normal'], [1, 'Amplio']]} onChange={(density) => set({ density })} />
+      <Select label="Tamaño de la interfaz" value={v.density ?? 0} options={[[1, 'Amplio'], [0, 'Compacto']]} onChange={(density) => set({ density })} />
       <Toggle label="Barra de direcciones centrada" value={on('centeredAddressBar', false)} onChange={(x) => set({ centeredAddressBar: x })} />
       <Toggle label="Barra de direcciones mínima" value={on('minimalAddressBar', false)} onChange={(x) => set({ minimalAddressBar: x })} />
       <Toggle label="Marco redondeado" value={on('roundedFrame')} onChange={(x) => set({ roundedFrame: x })} />
