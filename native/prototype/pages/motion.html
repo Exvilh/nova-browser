@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><title>movimiento</title>
+<!-- A white bar crosses the window. Where the glass does not bend, it must be in one piece. -->
+<style>body { margin: 0; overflow: hidden; background: #123a7a } i { position: fixed; top: 0; bottom: 0; width: 30px; background: #fff; will-change: transform }</style><i></i>
+<script>const bar = document.querySelector('i'); let x = 0; frames = 0; (function step() { x = (x + 12) % innerWidth; bar.style.transform = `translateX(${x}px)`; frames++; requestAnimationFrame(step); })();</script>
