@@ -58,7 +58,7 @@ struct Options {
   std::vector<std::wstring> urls;
   std::wstring data, stats, browserArgs, extension;
   Mode mode = Mode::Live;
-  bool dark = true, forced = false, suspend = false, slow = false;
+  bool dark = true, forced = false, suspend = false, slow = false, extensions = false;
   int width = 1360, height = 860;
 } options;
 
@@ -563,7 +563,7 @@ struct App {
   void start() {
     auto o = Microsoft::WRL::Make<CoreWebView2EnvironmentOptions>();
     if (!options.browserArgs.empty()) o->put_AdditionalBrowserArguments(options.browserArgs.c_str());
-    if (!options.extension.empty()) {
+    if (options.extensions || !options.extension.empty()) {
       Microsoft::WRL::ComPtr<ICoreWebView2EnvironmentOptions6> o6;
       if (SUCCEEDED(o.As(&o6))) o6->put_AreBrowserExtensionsEnabled(TRUE);
     }
@@ -679,6 +679,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     else if (a == L"--stats") options.stats = v;
     else if (a == L"--browser-args") options.browserArgs = v;
     else if (a == L"--extension") options.extension = v;
+    else if (a == L"--extensions") options.extensions = true; // those already installed
     else if (a == L"--light") options.dark = false;
     else if (a == L"--slow") options.slow = true;
     else if (a == L"--suspend") options.suspend = true;

@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launchNova } from '../../tests/lib/nova.mjs';
-import { launch, local, sleep } from './lib.mjs';
+import { launch, local, sleep, until } from './lib.mjs';
 
 const PAGES = [
   'https://developer.mozilla.org/es/docs/Web/HTML', 'https://es.wikipedia.org/wiki/Vidrio', 'https://github.com/chromium/chromium',
@@ -19,7 +19,7 @@ const ublock = join(import.meta.dirname, '../../third_party/ublock/uBlock0.chrom
 
 /** Memory, processor time and graphics use of a process and all its descendants, and of the compositor. */
 function usage(root) {
-  const script = `$all = Get-CimInstance Win32_Process; $ids = @(${root}); do { $n = $ids.Count; $ids = @($all | Where-Object { $ids -contains $_.ParentProcessId -or $ids -contains $_.ProcessId } | ForEach-Object ProcessId) } while ($ids.Count -gt $n)
+  const script = `$all = Get-CimInstance Win32_Process; $ids = @(${root}); do { $n = $ids.Count; $born = @{}; $all | Where-Object { $ids -contains $_.ProcessId } | ForEach-Object { $born[$_.ProcessId] = $_.CreationDate }; $ids = @($all | Where-Object { $ids -contains $_.ProcessId -or ($born.ContainsKey($_.ParentProcessId) -and $_.CreationDate -ge $born[$_.ParentProcessId]) } | ForEach-Object ProcessId) } while ($ids.Count -gt $n)
 $p = Get-CimInstance Win32_PerfRawData_PerfProc_Process | Where-Object { $ids -contains $_.IDProcess }
 $d = Get-CimInstance Win32_PerfRawData_PerfProc_Process -Filter "Name='dwm'"
 $g = Get-CimInstance Win32_PerfRawData_GPUPerformanceCounters_GPUEngine
@@ -31,7 +31,19 @@ ConvertTo-Json -Compress @{ processes = $ids.Count; private = (& $s $p 'PrivateB
   return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Number(String(v).replace(',', '.'))]));
 }
 
-let pid, page, close, extra = () => ({});
+/** Every page has to be there, or there is nothing to compare. */
+async function loaded(browser) {
+  const targets = (await browser.targets()).filter((t) => t.type === 'page');
+  const pages = await Promise.all(targets.map((t) => browser.attach(t.targetId)));
+  let done = 0;
+  await until(async () => {
+    done = (await Promise.all(pages.map((p) => Promise.race([p.eval('document.readyState === "complete" && location.protocol !== "about:"').catch(() => false), sleep(1500).then(() => false)])))).filter(Boolean).length;
+    return done === urls.length;
+  }, { what: `${urls.length} pages`, timeout: 45000, step: 1000 }).catch(() => {});
+  return done;
+}
+
+let pid, page, close, ready, extra = () => ({});
 if (who === 'nova') {
   const profile = mkdtempSync(join(tmpdir(), 'nova-compare-'));
   const b = await launchNova({ profile, keepProfile: true });
@@ -41,14 +53,20 @@ if (who === 'nova') {
   const start = (await b.targets()).find((t) => t.type === 'page' && t.url.includes('newtab'));
   if (start) await b.send('Target.closeTarget', { targetId: start.targetId });
   await b.send('Target.activateTarget', { targetId: tabs[0].targetId });
+  ready = await loaded(b);
   [pid, page] = [b.proc.pid, tabs[0]];
   close = async () => { await b.close(); rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); };
 } else {
-  const n = await launch(urls, { args: [`--extension=${ublock}`, ...(who === 'suspend' ? ['--suspend'] : []), ...(who === 'off' ? ['--glass=off'] : [])] });
+  // The blocker gets its lists first, as NOVA does before it opens any page.
+  const first = await launch([local('grid.html')], { args: [`--extension=${ublock}`], keep: true });
+  await sleep(14000);
+  await first.close();
+  const n = await launch(urls, { data: first.data, args: ['--extensions', ...(who === 'suspend' ? ['--suspend'] : []), ...(who === 'off' ? ['--glass=off'] : [])] });
   [pid, page, close] = [n.proc.pid, await n.page(n.targets.findIndex((t) => t.url === urls[0] || urls.length === 1)), () => n.close()];
-  extra = () => ({ glass: who === 'off' ? undefined : n.fps(6), loaded: (n.log().match(/loaded \d+ ok=1/g) ?? []).length, suspended: (n.log().match(/suspend \d+: 0x00000000 1/g) ?? []).length || undefined });
+  ready = await loaded(n.browser);
+  extra = () => ({ glass: who === 'off' ? undefined : n.fps(6), suspended: (n.log().match(/suspend \d+: 0x00000000 1/g) ?? []).length || undefined });
 }
-await sleep(scene === 'pages10' ? 30000 : 15000);
+await sleep(15000);
 const fps = page.eval(`new Promise(r => { let n = 0, t0; const f = t => { t0 ??= t; if (t - t0 >= 5000) return r(Math.round(n * 1000 / (t - t0))); n++; requestAnimationFrame(f); }; requestAnimationFrame(f); })`);
 if (scene === 'motion' || scene === 'video') await fps; // counting frames keeps a page busy, so elsewhere it goes last
 const a = usage(pid);
@@ -56,6 +74,6 @@ await sleep(10000);
 const b = usage(pid);
 const share = (k, t) => +(((b[k] - a[k]) / (b[t] - a[t])) * 100).toFixed(1);
 const video = scene === 'video' ? await page.eval(`(v => { const q = v.getVideoPlaybackQuality(); return { total: q.totalVideoFrames, dropped: q.droppedVideoFrames, size: v.videoHeight }; })(document.querySelector('video'))`) : undefined;
-console.log(JSON.stringify({ scene, who, processes: b.processes, privateMB: Math.round(b.private / 1048576), workingMB: Math.round(b.working / 1048576), cpuOfOneCore: share('cpu', 'time'), dwmCpu: share('dwm', 'time'), gpu: share('gpu', 'gpuTime'), dwmGpu: share('dwmGpu', 'gpuTime'), fps: await fps, video, ...extra() }));
+console.log(JSON.stringify({ scene, who, pages: ready, processes: b.processes, privateMB: Math.round(b.private / 1048576), workingMB: Math.round(b.working / 1048576), cpuOfOneCore: share('cpu', 'time'), dwmCpu: share('dwm', 'time'), gpu: share('gpu', 'gpuTime'), dwmGpu: share('dwmGpu', 'gpuTime'), fps: await fps, video, ...extra() }));
 await close();
 process.exit(0);

@@ -12,8 +12,7 @@ export const EXE = join(here, '..', 'out', 'nova-prototype.exe');
 export const local = (name) => pathToFileURL(join(here, '..', 'prototype', 'pages', name)).href;
 let port = 9400 + (process.pid % 500);
 
-export async function launch(urls, { args = [], browserArgs = '' } = {}) {
-  const data = mkdtempSync(join(tmpdir(), 'nova-proto-'));
+export async function launch(urls, { args = [], browserArgs = '', data = mkdtempSync(join(tmpdir(), 'nova-proto-')), keep = false } = {}) {
   const stats = join(data, 'stats.txt');
   const p = port++;
   const proc = spawn(EXE, [`--data=${data}`, `--stats=${stats}`, `--browser-args=--remote-debugging-port=${p} --autoplay-policy=no-user-gesture-required ${browserArgs}`, ...args, ...urls], { stdio: 'ignore' });
@@ -24,7 +23,7 @@ export async function launch(urls, { args = [], browserArgs = '' } = {}) {
   await until(() => log().includes('loaded 0'), { what: 'the page', timeout: 25000 }).catch((e) => { throw new Error(`${e.message}\n${log()}`); });
   const target = (await browser.targets()).filter((t) => t.type === 'page');
   return {
-    proc, browser, log, targets: target,
+    proc, browser, log, data, targets: target,
     page: (i = 0) => browser.attach(target[i].targetId),
     /** Average of the last seconds of what the prototype reports. */
     fps(seconds = 5) {
@@ -36,7 +35,7 @@ export async function launch(urls, { args = [], browserArgs = '' } = {}) {
       execFileSync('taskkill', ['/PID', String(proc.pid)], { stdio: 'ignore' });
       await until(() => proc.exitCode !== null, { what: 'the end', timeout: 10000 });
       await sleep(700);
-      rmSync(data, { recursive: true, force: true, maxRetries: 20, retryDelay: 300 });
+      if (!keep) rmSync(data, { recursive: true, force: true, maxRetries: 20, retryDelay: 300 });
     },
   };
 }
