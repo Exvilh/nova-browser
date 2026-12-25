@@ -38,7 +38,7 @@ Una medida de cada, con la barra nueva: 1 pestaña, 530 MB en NOVA y 780 con ell
 
 Sin hacer o sin probar: sugerencias al escribir, arrastrar pestañas para ordenarlas, más de una ventana (solo la primera lleva cristal), ventana privada, páginas claras y webs con cabeceras poco corrientes.
 
-**Fallo encontrado en la NOVA publicada:** al actualizarse, el motor sigue ejecutando el `background.js` antiguo de la extensión, aunque cambien la versión y la carpeta. Comprobado de 0.1.5 a una 0.1.6 de prueba, en dos arranques. Con otro nombre de archivo en cada versión sí arranca el nuevo. Falta arreglarlo en `main`.
+**Fallo encontrado en la NOVA publicada:** al actualizarse, el motor sigue ejecutando el `background.js` antiguo de la extensión, aunque cambien la versión y la carpeta. Comprobado de 0.1.5 a una 0.1.6 de prueba, en dos arranques. Con otro nombre de archivo en cada versión sí arranca el nuevo. Arreglado en la rama `arreglo-extension`, con otra solución: allí se explica por qué cambiar solo el nombre impide volver atrás. Al unir las ramas, `native/copy-nova.mjs` tendrá que modificar también `extensions/confirmed`.
 
 Cómo funciona:
 
