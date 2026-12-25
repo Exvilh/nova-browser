@@ -44,7 +44,13 @@ const press = async (key, windowsVirtualKeyCode, text = key) => {
 before(async () => {
   mkdirSync(out, { recursive: true });
   web = await sites();
-  b = await launchNova({ profile });
+  // It is a choice, off at first.
+  b = await launchNova({ profile, keepProfile: true });
+  const hub = await b.open(page('hub.html'));
+  const { port } = await until(() => hostStatus(hub), { what: 'the local service' });
+  await hub.eval(`fetch('http://127.0.0.1:${port}/api/settings', { method: 'POST', body: '{"floatingBar":true}' }).then(r => r.json())`);
+  await b.close();
+  b = await launchNova({ profile, keepProfile: true });
 });
 after(async () => {
   if (b?.proc.exitCode === null) await b.close();

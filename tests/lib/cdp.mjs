@@ -137,12 +137,13 @@ export class Browser {
     const { sessionId } = await this.send('Target.attachToTarget', { targetId, flatten: true });
     return new Session(this, sessionId);
   }
-  async open(url) {
+  async open(url, timeout) {
     const { targetId } = await this.send('Target.createTarget', { url });
     const s = await this.attach(targetId);
     s.targetId = targetId;
     await until(() => s.eval('document.readyState === "complete" && location.href !== "about:blank"'), {
       what: `load of ${url}`,
+      timeout,
     });
     return s;
   }

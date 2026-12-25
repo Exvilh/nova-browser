@@ -87,6 +87,7 @@ function BackgroundTab({ state, dark, mutate, say }: Props & Say) {
           </button>
         ))}
       </div>
+      <p class="hint">La barra del navegador toma los colores del fondo la próxima vez que abras NOVA.</p>
       {b.kind === 'scene' && (
         <Toggle label="Fondo animado" hint="Se detiene cuando la pestaña no está a la vista" value={b.animated}
           onChange={(v) => mutate((d) => void (d.background.animated = v))} />
@@ -102,8 +103,18 @@ function BackgroundTab({ state, dark, mutate, say }: Props & Say) {
 function GlassTab({ state, mutate }: Props) {
   const g = state.theme.glass;
   const set = (key: keyof typeof g) => (v: any, c = true) => mutate((d) => void ((d.theme.glass as any)[key] = v), c);
+  // One control from clear to tinted, which moves the finer ones together.
+  const clarity = Math.min(1, Math.max(0, (g.opacity - 0.04) / 0.68));
+  const setClarity = (v: number, c: boolean) => mutate((d) => void Object.assign(d.theme.glass, {
+    opacity: Math.round((0.04 + v * 0.68) * 100) / 100, blur: Math.round(4 + v * 26), saturation: Math.round((1.45 + v * 0.45) * 20) / 20,
+  }), c);
   return (
     <>
+      <div class="clarity">
+        <div class="ends" aria-hidden="true"><span>Transparente</span><span>Teñido</span></div>
+        <input type="range" min={0} max={1} step={0.01} value={clarity} aria-label="Vidrio, de transparente a teñido" style={{ '--at': `${clarity * 100}%` }}
+          onInput={(e) => setClarity(+e.currentTarget.value, false)} onChange={(e) => setClarity(+e.currentTarget.value, true)} />
+      </div>
       <Slider label="Desenfoque" unit=" px" value={g.blur} min={0} max={60} onChange={set('blur')} />
       <Slider label="Refracción" unit="%" value={g.refraction} min={0} max={1} step={0.01} onChange={set('refraction')} />
       <Slider label="Opacidad" unit="%" value={g.opacity} min={0} max={1} step={0.01} onChange={set('opacity')} />
@@ -171,6 +182,7 @@ function WidgetTab(p: Props & Say) {
           )}
           {widget.type === 'shortcuts' && (
             <>
+              <Row label="Título"><input value={widget.props.title ?? ''} maxLength={40} onChange={(e) => patch({ title: e.currentTarget.value })} /></Row>
               <Slider label="Tamaño de los iconos" unit=" px" value={widget.props.size} min={32} max={96} onChange={(size, c) => patch({ size }, c)} />
               <Toggle label="Mostrar nombres" value={widget.props.labels} onChange={(labels) => patch({ labels })} />
               <ShortcutEditor items={widget.props.items} onChange={(items) => patch({ items })} say={p.say} />
@@ -277,20 +289,22 @@ function WindowTab({ say, accent }: Say & { accent: string }) {
   return (
     <>
       <Toggle label="Barra flotante de cristal" hint="Las pestañas y la dirección flotan sobre la página. Acerca el ratón al borde de arriba para ver la barra completa" value={on('floatingBar', false)} onChange={(x) => set({ floatingBar: x })} />
-      {on('floatingBar', false) && <Select label="Lugar de la barra" value={top ? 1 : 0} options={[[0, 'Abajo, como en iOS'], [1, 'Arriba, como en macOS']]}
+      {on('floatingBar', false) && <Select label="Lugar de la barra" value={top ? 1 : 0} options={[[0, 'Abajo'], [1, 'Arriba']]}
         onChange={(x) => { setTop(x === 1); chrome.storage.local.set({ barTop: x === 1 }); }} />}
       <Select label="Distribución" value={v.layout ?? 0} onChange={(layout) => set({ layout })}
-        options={[[3, 'Barra arriba, pestañas debajo'], [1, 'Compacta, en una sola fila'], [0, 'Pestañas arriba'], [2, 'Pestañas en barra lateral']]} />
+        options={[[3, 'Pestañas bajo la barra'], [1, 'Compacta, en una fila'], [0, 'Pestañas arriba'], [2, 'Pestañas a un lado']]} />
       {v.layout === 2 && <Toggle label="Barra lateral a la derecha" value={on('tabsOnRight', false)} onChange={(x) => set({ tabsOnRight: x })} />}
       <Select label="Aspecto" value={v.colorScheme ?? 0} options={[[0, 'Como el sistema'], [1, 'Claro'], [2, 'Oscuro']]} onChange={(colorScheme) => set({ colorScheme })} />
-      <Toggle label="Ventana de cristal" hint="La ventana toma los colores de tu fondo" value={on('windowGlass')} onChange={(x) => set({ windowGlass: x })} />
-      <Color label="Color de la ventana" value={fromArgb(v.accent) || accent} onChange={(c, commit) => commit && set({ accent: toArgb(c), grayscale: false })}>
-        {!v.grayscale && fromArgb(v.accent) && <button onClick={(e) => { e.preventDefault(); set({ accent: 0, grayscale: true }); }}>Neutro</button>}
-      </Color>
-      <Select label="Tamaño de la interfaz" value={v.density ?? 0} options={[[1, 'Amplio'], [0, 'Compacto']]} onChange={(density) => set({ density })} />
+      <Toggle label="Barra de cristal" hint="Usa los colores del fondo de la página de inicio" value={on('windowGlass')} onChange={(x) => set({ windowGlass: x })} />
+      {!on('windowGlass') && (
+        <Color label="Color de la ventana" value={fromArgb(v.accent) || accent} onChange={(c, commit) => commit && set({ accent: toArgb(c), grayscale: false })}>
+          {!v.grayscale && fromArgb(v.accent) && <button onClick={(e) => { e.preventDefault(); set({ accent: 0, grayscale: true }); }}>Neutro</button>}
+        </Color>
+      )}
+      <Select label="Tamaño de la interfaz" value={v.density ?? 0} options={[[0, 'Normal'], [1, 'Amplio']]} onChange={(density) => set({ density })} />
       <Toggle label="Barra de direcciones centrada" value={on('centeredAddressBar', false)} onChange={(x) => set({ centeredAddressBar: x })} />
-      <Toggle label="Barra de direcciones mínima" value={on('minimalAddressBar', false)} onChange={(x) => set({ minimalAddressBar: x })} />
-      <Toggle label="Marco redondeado" value={on('roundedFrame')} onChange={(x) => set({ roundedFrame: x })} />
+      <Toggle label="Mostrar solo el sitio en la barra" hint="Al pulsarla se ve la dirección completa" value={on('minimalAddressBar', false)} onChange={(x) => set({ minimalAddressBar: x })} />
+      <Toggle label="Marco redondeado" value={on('roundedFrame', false)} onChange={(x) => set({ roundedFrame: x })} />
       <Toggle label="Barra de marcadores" value={on('bookmarksBar', false)} onChange={(x) => set({ bookmarksBar: x })} />
       <Toggle label="Botón Atrás" value={on('backButton')} onChange={(x) => set({ backButton: x })} />
       <Toggle label="Botón Recargar" value={on('reloadButton')} onChange={(x) => set({ reloadButton: x })} />

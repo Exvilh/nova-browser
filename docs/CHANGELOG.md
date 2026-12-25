@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.1.5
+
+- **Barra como la de Safari en macOS.** Arriba, el campo de dirección en cápsula muestra solo el nombre del sitio, centrado. Debajo, las pestañas se reparten todo el ancho sobre una sola pieza de cristal, y la que estás viendo es una cápsula más clara.
+- La barra flotante de la 0.1.4 deja de ser la normal. Quien la prefiera la tiene en NOVA Studio › Ventana.
+- **Studio, centro de NOVA y página de inicio** rediseñados con cristal. El vidrio tiene un control que va de transparente a teñido, y los accesos directos admiten un título.
+- Abrir NOVA directamente en una ventana privada ya no muestra una página bloqueada.
+
 ## 0.1.4
 
 - **Barra flotante de cristal.** Las pestañas y la dirección flotan sobre la página en una sola fila, y el cristal desenfoca y deforma lo que tiene debajo. Al bajar por la página se encoge hasta el nombre del sitio. En NOVA Studio › Ventana se elige si va abajo o arriba, o se desactiva.

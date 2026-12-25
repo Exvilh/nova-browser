@@ -5,6 +5,7 @@ import { Row, Select, Toggle } from './controls';
 import { type HostStatus, host } from './host';
 import { type Settings, getSettings, setSettings, suspendIdleTabs } from './settings';
 import { loadState } from './store';
+import { onAccent } from './tint';
 import { RestartNotice } from './studio';
 import { changePassword, deleteAccount, login, logout, register, type Session } from './sync/client';
 import { type Device, type Include, type Page, forgetDevice, getInclude, otherDevices, setInclude, thisDevice } from './sync/browsing';
@@ -20,6 +21,16 @@ const SECTIONS = {
   acerca: ['Acerca de', About],
 } as const;
 type Section = keyof typeof SECTIONS;
+/** Hue and drawing of each section's icon. */
+const MARKS: Record<Section, [number, string]> = {
+  seguridad: [212, 'M10 2.500 4 4.800v4.400c0 3.900 2.500 6.700 6 8.300 3.500-1.600 6-4.400 6-8.300V4.800z'],
+  privacidad: [255, 'M6 9V6.500a4 4 0 0 1 8 0V9M4.500 9h11v8h-11z'],
+  permisos: [28, 'M4 6h7M15 6h1M4 14h1M9 14h7M13 4v4M7 12v4'],
+  rendimiento: [142, 'M3.500 14a7 7 0 1 1 13 0M10 12l3-4'],
+  extensiones: [320, 'M4 7h3.500a2 2 0 1 1 4 0H15v3.500a2 2 0 1 1 0 4V17H4z'],
+  sync: [190, 'M4 9a6 6 0 0 1 11-2.500M16 11a6 6 0 0 1-11 2.500M15.500 3v4h-4M4.500 17v-4h4'],
+  acerca: [222, 'M10 9v5M10 6v.01M10 2.500a7.500 7.500 0 1 0 0 15 7.500 7.500 0 0 0 0-15z'],
+};
 
 const openPage = (url: string) => chrome.tabs.create({ url });
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -632,7 +643,7 @@ function Hub() {
     <div class="hub">
       <nav aria-label="Secciones">
         <a class="brand" href="newtab.html"><img src="icons/128.png" alt="" />NOVA</a>
-        {(Object.keys(SECTIONS) as Section[]).map((s) => <a key={s} href={`#${s}`} aria-current={s === section ? 'page' : undefined}>{SECTIONS[s][0]}</a>)}
+        {(Object.keys(SECTIONS) as Section[]).map((s) => <a key={s} href={`#${s}`} aria-current={s === section ? 'page' : undefined}><span class="mark" style={{ '--hue': MARKS[s][0] }} aria-hidden="true"><svg viewBox="0 0 20 20"><path d={MARKS[s][1]} /></svg></span>{SECTIONS[s][0]}</a>)}
       </nav>
       <main key={section}><View /></main>
     </div>
@@ -646,6 +657,7 @@ loadState().then(({ theme }) => {
   paint();
   system.addEventListener('change', paint);
   root.style.setProperty('--accent', theme.accent);
+  root.style.setProperty('--on-accent', onAccent(theme.accent));
   root.dataset.motion = String(theme.motion);
   render(<Hub />, document.getElementById('app')!);
 });

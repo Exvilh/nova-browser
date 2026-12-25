@@ -1,9 +1,10 @@
 // NOVA's shapes. The engine draws the address bar, the tabs and the toolbar buttons
 // with a fixed corner of 8 px; here that number becomes 16, which on elements 32 px
-// tall is a capsule. Six numbers change and no instruction does.
+// tall is a capsule. A tab is 206 or 248 px wide at most; here it can be 4000, so that
+// tabs share the whole window, as in Safari. Only numbers change, never an instruction.
 //
-// Each place is found by the code around it, and has to be there exactly once with
-// the value 8. An engine that does not match keeps its own corners: a new version
+// Each place is found by the code around it, and has to be there exactly as many times
+// as expected, with the value that is known. An engine that does not match keeps its own corners: a new version
 // must never wait for this.
 //
 // The engine's original files are signed for Widevine, and some video services ask
@@ -19,9 +20,12 @@ const TO = 16;
 // Bytes in hexadecimal; `..` is any byte, `[dddd]` the address of a constant to
 // change, `[8]` a number inside the instruction and `<gggg>` a call to the function
 // that gives access to the interface's measures, which is the same in every place.
+// `{old>new}` are bytes of a number that change.
 const PLACES = {
-  tabs: { constant: 1, code: '83c0f0 0f57ff f30f2af8 f30f5e3d........ f30f1005[dddd] f30f5dc7' },
+  tabs: { constant: 1, code: '83c0{f0>e0} 0f57ff f30f2af8 f30f5e3d........ f30f1005[dddd] f30f5dc7' },
   addressBar: { constant: 4, code: 'b938000000 e8........ 488d0d........ 488908 897808 c7400c00000000 0f2805[dddd] 0f114010 0f57c0' },
+  addressBarLine: { constant: 1, code: '488d5c2450 f30f101d[dddd] 4889d9 89fa e8........ 488b03' },
+  tabWidth: { times: 2, code: 'b9{f8000000>a00f0000} b8{ce000000>a00f0000} 0f44c1' },
   focusRing: { constant: 4, code: 'b930000000 e8........ 0f57c0 0f114008 66c740180000 488d0d........ 488908 0f2805[dddd] 0f114020' },
   button: { constant: 4, code: 'e8<gggg> 0f2805[dddd] 410f114718 e8<gggg>' },
   buttonSize: { constant: 0, code: '4883ec28 e8<gggg> b8[8] 4883c428 c3' },
@@ -31,11 +35,16 @@ const PLACES = {
 function compile(code) {
   const bytes = [];
   const calls = [];
+  const numbers = [];
   let value = 0;
-  for (const [token] of code.replaceAll(' ', '').matchAll(/\[dddd\]|\[8\]|<gggg>|\.\.|[0-9a-f]{2}/g)) {
+  for (const [token] of code.replaceAll(' ', '').matchAll(/\[dddd\]|\[8\]|<gggg>|\{[0-9a-f]+>[0-9a-f]+\}|\.\.|[0-9a-f]{2}/g)) {
     if (token[0] === '[') value = bytes.length;
     if (token[0] === '<') calls.push(bytes.length);
-    if (token === '[8]') bytes.push(FROM, 0, 0, 0);
+    if (token[0] === '{') {
+      const [from, to] = token.slice(1, -1).split('>').map((h) => Buffer.from(h, 'hex'));
+      numbers.push({ at: bytes.length, to });
+      bytes.push(...from);
+    } else if (token === '[8]') bytes.push(FROM, 0, 0, 0);
     else if (token.length > 2) bytes.push(-1, -1, -1, -1);
     else bytes.push(token === '..' ? -1 : parseInt(token, 16));
   }
@@ -46,7 +55,7 @@ function compile(code) {
     if (i - start > best[1] - best[0]) best = [start, i];
     start = i + 1;
   }
-  return { bytes, calls, value, start: best[0], run: Buffer.from(bytes.slice(...best)) };
+  return { bytes, calls, numbers, value, start: best[0], run: Buffer.from(bytes.slice(...best)) };
 }
 
 function layout(file) {
@@ -94,7 +103,7 @@ export function findChanges(file) {
         const from = pe.toOffset(after(value));
         if (from < 0 || !Array.from({ length: place.constant }, (_, i) => file.readFloatLE(from + i * 4)).every((v) => v === FROM)) continue;
       }
-      found[name].push({ value, calls: p.calls.map((c) => after(at + c)) });
+      found[name].push({ value, numbers: p.numbers.map((n) => ({ at: at + n.at, to: n.to })), calls: p.calls.map((c) => after(at + c)) });
     }
   }
   // The measures' function: the one that the most particular place calls twice.
@@ -102,10 +111,13 @@ export function findChanges(file) {
   const changes = [];
   for (const [name, list] of Object.entries(found)) {
     const good = list.filter((f) => f.calls.every((c) => measures.includes(c)));
-    if (good.length !== 1) throw new Error(`${name}: expected one place, found ${good.length}`);
+    const { times = 1, constant } = PLACES[name];
+    if (good.length !== times) throw new Error(`${name}: expected ${times === 1 ? 'one place' : `${times} places`}, found ${good.length}`);
+    for (const n of good.flatMap((g) => g.numbers)) changes.push({ at: n.at, original: Buffer.from(file.subarray(n.at, n.at + n.to.length)), nova: n.to });
+    if (constant === undefined) continue;
     const at = good[0].value;
     const nova = Buffer.alloc(4);
-    nova.writeInt32LE(PLACES[name].constant ? target - pe.toAddress(at) - 4 : TO);
+    nova.writeInt32LE(constant ? target - pe.toAddress(at) - 4 : TO);
     changes.push({ at, original: Buffer.from(file.subarray(at, at + 4)), nova });
   }
 

@@ -1,16 +1,21 @@
 body { background: var(--page); }
-.hub { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100%; }
-.hub nav { position: sticky; top: 0; height: 100vh; padding: 28px 14px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0; background: radial-gradient(60vw 50vh at 8% 0, color-mix(in srgb, var(--accent) 26%, transparent), transparent), radial-gradient(50vw 60vh at 0 100%, #ff9d6b2e, transparent); pointer-events: none; }
+.hub { position: relative; display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100%; }
+/* The list floats over the page as one sheet of glass. */
+.hub nav { position: sticky; top: 12px; height: calc(100vh - 24px); margin: 12px 0 12px 12px; padding: 20px 10px; display: flex; flex-direction: column; gap: 2px; border-radius: 26px; background: var(--sheet); backdrop-filter: blur(30px) saturate(1.700); box-shadow: var(--rim), 0 20px 50px -24px #020a1899; }
 .hub nav .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 22px; font: 650 17px var(--ui); text-decoration: none; }
 .hub nav img { width: 30px; }
-.hub nav a:not(.brand) { padding: 9px 12px; border-radius: 11px; text-decoration: none; }
+.hub nav a:not(.brand) { display: flex; align-items: center; gap: 11px; padding: 7px 10px; border-radius: 14px; text-decoration: none; }
+.hub nav .mark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(hsl(var(--hue) 82% 62%), hsl(var(--hue) 76% 46%)); box-shadow: inset 0 1px 0 #ffffff70, 0 2px 5px -1px #0005; }
+.hub nav .mark svg { width: 17px; fill: none; stroke: #fff; stroke-width: 1.700; stroke-linecap: round; stroke-linejoin: round; }
 .hub nav a:not(.brand):hover { background: var(--hover); }
-.hub nav a[aria-current] { background: var(--press); font-weight: 600; }
+.hub nav a[aria-current] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.hub nav a[aria-current]:hover { background: var(--accent); }
 .hub main { width: 100%; max-width: 760px; padding: 40px 44px 80px; }
 .hub h1 { font: 650 30px/1.2 var(--font), var(--ui); letter-spacing: -0.02em; }
 .hub h1 + p { margin: 8px 0 22px; color: var(--soft); max-width: 60ch; }
 .hub h2 { margin: 30px 0 8px; font: 650 16px var(--ui); }
-.card { padding: 6px 18px; border-radius: 18px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); }
+.card { padding: 4px 18px; border-radius: 22px; background: color-mix(in srgb, var(--panel) 78%, transparent); box-shadow: var(--rim); }
 .card > * + * { border-top: 1px solid var(--line); }
 .card .row, .fact { min-height: 52px; padding: 8px 0; }
 .fact { display: flex; align-items: center; gap: 14px; }
@@ -18,7 +23,7 @@ body { background: var(--page); }
 .fact dd { margin: 0; color: var(--soft); text-align: right; font-variant-numeric: tabular-nums; }
 .fact small { display: block; color: var(--soft); }
 .card dl { margin: 0; }
-.verdict { display: flex; align-items: center; gap: 18px; padding: 22px; border-radius: 22px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); }
+.verdict { display: flex; align-items: center; gap: 18px; padding: 22px; border-radius: 26px; background: color-mix(in srgb, var(--state, var(--accent)) 13%, color-mix(in srgb, var(--panel) 78%, transparent)); box-shadow: var(--rim); }
 .verdict svg { flex: none; width: 46px; fill: none; stroke: var(--state); stroke-width: 1.500; stroke-linecap: round; stroke-linejoin: round; }
 .verdict strong { display: block; font-size: 18px; }
 .verdict p { color: var(--soft); }
@@ -32,12 +37,12 @@ body { background: var(--page); }
 [data-scheme="light"] .error { color: #a92f20; }
 .ext img { width: 28px; height: 28px; }
 .hub form.row input, .hub .row input:not([type="checkbox"], [type="color"], [type="range"]) { width: 260px; }
-.restart { margin-top: 20px; padding: 16px 18px; border-radius: 18px; background: var(--panel); box-shadow: 0 0 0 1px var(--accent); }
+.restart { margin-top: 20px; padding: 16px 18px; border-radius: 22px; background: var(--panel); box-shadow: 0 0 0 1px var(--accent); }
 .restart p { margin-bottom: 10px; }
 code { font: 13px/1.5 "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
 @media (max-width: 760px) {
   .hub { grid-template-columns: 1fr; }
-  .hub nav { position: static; height: auto; flex-flow: row wrap; padding: 14px; border: 0; }
+  .hub nav { position: static; height: auto; margin: 12px; flex-flow: row wrap; padding: 14px; border: 0; }
   .hub nav .brand { padding: 0 10px; }
   .hub main { padding: 20px 18px 60px; }
 }

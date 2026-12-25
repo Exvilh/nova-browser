@@ -42,13 +42,15 @@ Una instalación contiene `nova.exe`, `current.json` y `versions/<versión>/` co
 
 **Servidor de sincronización.** Se comparó Supabase con Cloudflare. Supabase [pausa los proyectos gratuitos inactivos](https://supabase.com/pricing); Workers con [D1](https://developers.cloudflare.com/d1/platform/pricing/) no, y el servidor solo tiene que guardar bloques cifrados.
 
-**Ventana.** El motor dibuja la barra y las pestañas, así que NOVA las viste de dos maneras. Un tema que el lanzador genera al arrancar (`window.rs`) pinta el cristal con los colores que la página de inicio toma del fondo. Y `tools/look.mjs` cambia en `chrome.dll` el radio de las esquinas, seis constantes de 8 a 16, que en elementos de 32 px da una cápsula. Cada sitio se busca por el código que lo rodea y debe aparecer una sola vez con el valor 8. Si una versión nueva del motor no encaja, conserva sus esquinas y la construcción avisa: una corrección de seguridad no espera por esto.
+**Ventana.** El motor dibuja la barra y las pestañas, así que NOVA las viste de dos maneras. Un tema que el lanzador genera al arrancar (`window.rs`) pinta el cristal con los colores que la página de inicio toma del fondo. Y `tools/look.mjs` cambia números de dibujo en `chrome.dll`: el radio de las esquinas pasa de 8 a 16, que en elementos de 32 px da una cápsula, y el ancho máximo de una pestaña pasa de unos 200 px a 4000, para que se repartan toda la ventana. Cada sitio se busca por el código que lo rodea y debe aparecer las veces previstas, con el valor conocido. Si una versión nueva del motor no encaja, conserva sus esquinas y la construcción avisa: una corrección de seguridad no espera por esto.
 
-**Contenido protegido.** Widevine lo instala el motor. El lanzador responde a su consulta (`/com`), se la hace a Google solo con el identificador y las versiones, y solo si el usuario ha dicho que sí. Algunos servicios exigen además que `chrome.exe` y `chrome.dll` lleven la firma de Widevine, que tiene Helium y no NOVA. Cambiar el icono o las esquinas la invalida y NOVA no la imita. Por eso hay un ajuste que, al reiniciar, vuelve a los archivos originales (`look.rs`): se pierden las cápsulas y el icono de NOVA en el motor mientras esté activo.
+**Barra flotante.** Es opcional. El motor esconde su barra y `bar.ts` dibuja otra dentro de cada página, donde el cristal sí deforma lo que tiene debajo. Una página podría imitarla, y por eso la barra normal es la del motor.
+
+**Contenido protegido.** Widevine lo instala el motor. Activarlo despertaría también el actualizador de Helium, así que el lanzador lo dirige a un puerto local cerrado. El lanzador responde a su consulta (`/com`), se la hace a Google solo con el identificador y las versiones, y solo si el usuario ha dicho que sí. Algunos servicios exigen además que `chrome.exe` y `chrome.dll` lleven la firma de Widevine, que tiene Helium y no NOVA. Cambiar el icono o las esquinas la invalida y NOVA no la imita. Por eso hay un ajuste que, al reiniciar, vuelve a los archivos originales (`look.rs`): se pierden las cápsulas y el icono de NOVA en el motor mientras esté activo.
 
 ## Seguridad
 
 - No se desactivan el sandbox, el aislamiento de sitios ni ninguna otra protección de Chromium.
-- Del motor se cambian recursos (textos, iconos, información de versión) y seis constantes de dibujo. Las instrucciones son las que publica Helium.
-- Esos cambios invalidan la firma digital de imput en los ejecutables. NOVA no tiene certificado propio.
+- Del motor se cambian recursos (textos, iconos, información de versión) y números de dibujo. Las instrucciones son las que publica Helium.
+- Esos cambios invalidan la firma digital de imput. La integridad se apoya en la firma Ed25519 de NOVA sobre el paquete completo. NOVA no tiene certificado propio.
 - No hay Google Safe Browsing. uBlock Origin incluye listas de sitios maliciosos, que cubren menos.

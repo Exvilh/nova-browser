@@ -26,7 +26,7 @@ test('a shared theme cannot carry code or broken values', () => {
     ],
   });
   assert.equal(s.theme.font, 'Segoe UI Variable Display');
-  assert.equal(s.theme.accent, model.defaultState().theme.accent);
+  assert.equal(s.theme.accent, '#0070f0');
   assert.equal(s.theme.glass.blur, 60);
   assert.equal(s.background.media, '');
   assert.equal(s.widgets.length, 2);

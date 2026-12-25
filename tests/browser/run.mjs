@@ -13,6 +13,11 @@ if (!existsSync(path('dist', 'NOVA', 'nova.exe'))) {
 }
 const wanted = process.argv.slice(2);
 const files = readdirSync(path('tests', 'browser')).filter((f) => f.endsWith('.test.mjs') && (!wanted.length || wanted.includes(f.split('.')[0])));
+const missing = wanted.filter((w) => !files.includes(`${w}.test.mjs`));
+if (missing.length) {
+  console.error(`There is no suite called ${missing.join(', ')}.`);
+  process.exit(1);
+}
 
 // Profiles go here, and away at the end.
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), 'nova-tests-'));

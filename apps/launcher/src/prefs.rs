@@ -133,6 +133,7 @@ pub fn seed(user_data: &Path) {
             "browser": {
                 "layout": 3,
                 "centered_location_bar": true,
+                "minimal_location_bar": true,
                 "rounded_frame": false,
                 "show_avatar_button": false,
                 "default_browser_infobar_rejected": true
@@ -229,22 +230,24 @@ pub fn look(user_data: &Path) -> Look {
     }
 }
 
-/// The page reaches the edges of the window and the bar has room around its
-/// capsules, unless the user had already chosen a size.
-pub fn set_glass_frame(user_data: &Path) {
-    let _ = edit(&profile_file(user_data), |root| set_path(root, "helium.browser.rounded_frame", json!(false)));
+/// The bar of a new profile, for one made by an older version: the page reaches the
+/// edges of the window, the address shows only the site and the bar has room around
+/// its capsules. What the user had already chosen stays.
+pub fn new_bar(user_data: &Path, first_glass: bool) {
+    let _ = edit(&profile_file(user_data), |root| {
+        if first_glass {
+            set_path(root, "helium.browser.rounded_frame", json!(false));
+        }
+        // Stored only once it has been changed by hand.
+        if get_path(root, "helium.browser.minimal_location_bar").is_null() {
+            set_path(root, "helium.browser.minimal_location_bar", json!(true));
+        }
+        // NOVA 0.1.4 turned its floating bar on by itself. Now it is a choice.
+        set_path(root, "helium.browser.zen_mode", json!(false));
+    });
     let _ = edit(&file_path(user_data, File::LocalState), |root| {
         if get_path(root, "helium.browser.ui_density").is_null() {
             set_path(root, "helium.browser.ui_density", json!(1));
-        }
-    });
-}
-
-/// Turns the floating bar on, except where the tabs were moved to the side.
-pub fn float_bar(user_data: &Path) {
-    let _ = edit(&profile_file(user_data), |root| {
-        if get_path(root, "helium.browser.layout").as_i64() != Some(2) {
-            set_path(root, "helium.browser.zen_mode", json!(true));
         }
     });
 }

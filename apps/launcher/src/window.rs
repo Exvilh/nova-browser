@@ -14,11 +14,11 @@ use crate::{prefs, shell};
 pub const THEME_ID: &str = env!("NOVA_WINDOW_ID");
 const THEME_KEY: &str = env!("NOVA_WINDOW_KEY");
 /// Goes up when the drawing changes, so that it is made again.
-const REVISION: u32 = 2;
+const REVISION: u32 = 3;
 
 /// The colours of the default wallpaper, left to right.
-const DARK: [&str; 8] = ["#0d1430", "#101a3c", "#14264d", "#1a355f", "#24406c", "#3a4474", "#544672", "#5e4166"];
-const LIGHT: [&str; 8] = ["#dbe8f6", "#d3e5f6", "#cbe1f5", "#c9ddf4", "#d2d9f3", "#e0d6ef", "#eed7e6", "#f6dadb"];
+const DARK: [&str; 8] = ["#101b39", "#1e2c4d", "#27395e", "#2a3d65", "#304062", "#444a64", "#4e4a5b", "#4f4559"];
+const LIGHT: [&str; 8] = ["#c9d8e3", "#d0dae9", "#cfdeef", "#cfe2f0", "#d1e2ee", "#d8e1ea", "#dddde5", "#dddedf"];
 
 type Rgb = [f32; 3];
 const WHITE: Rgb = [255.0; 3];
@@ -82,6 +82,8 @@ struct Palette {
     stops: Vec<Rgb>,
     dark: bool,
     frame: Rgb,
+    /// The lane where the tabs lie.
+    lane: Rgb,
     active: Rgb,
     /// What the engine is told that the toolbar is. It paints notices with it, and
     /// makes the address bar from it: white needs a light tint, not a white toolbar.
@@ -97,18 +99,18 @@ impl Palette {
         let average: Rgb = std::array::from_fn(|i| stops.iter().map(|s| s[i]).sum::<f32>() / n);
         // Text must stay readable over any wallpaper, so the tint has a limit.
         let frame = if dark {
-            limit(mix([24.0, 26.0, 32.0], average, 0.62), true, 0.17)
+            limit(mix([22.0, 27.0, 36.0], average, 0.50), true, 0.13)
         } else {
             limit(mix([236.0, 239.0, 244.0], average, 0.55), false, 0.80)
         };
-        let (active, field, text) = if dark {
-            (mix(frame, WHITE, 0.17), mix(frame, WHITE, 0.13), [245.0, 247.0, 250.0])
+        let (lane, active, field, text) = if dark {
+            (mix(frame, WHITE, 0.085), mix(frame, WHITE, 0.23), mix(frame, WHITE, 0.12), [245.0, 247.0, 250.0])
         } else {
-            (mix(frame, WHITE, 0.80), mix(frame, WHITE, 0.72), [22.0, 26.0, 33.0])
+            (mix(frame, BLACK, 0.055), mix(frame, WHITE, 0.86), mix(frame, WHITE, 0.72), [22.0, 26.0, 33.0])
         };
         let base = if dark { active } else { tinted(frame, 0.71) };
         let stops = stops.into_iter().map(|s| limit(s, dark, if dark { 0.34 } else { 0.62 })).collect();
-        Self { stops, dark, frame, active, base, field, text, soft: mix(text, frame, 0.28) }
+        Self { stops, dark, frame, lane, active, base, field, text, soft: mix(text, lane, 0.20) }
     }
     fn across(&self, x: f32) -> Rgb {
         // There and back, so that the picture has no seam where it repeats.
@@ -156,15 +158,15 @@ fn bar(p: &Palette, at: &Places, x: f32, y: f32) -> Rgb {
     if y > tabs.0 - 1.5 && y < tabs.1 + 2.0 {
         // The slab of the tab in front: light gathers at its upper edge.
         let depth = (y - tabs.0) / (tabs.1 - tabs.0);
-        let sheen = if p.dark { 0.10 } else { 0.55 };
-        let rim = smooth(tabs.0 + 1.3, tabs.0 + 0.3, y) * if p.dark { 0.24 } else { 0.9 };
+        let sheen = if p.dark { 0.07 } else { 0.55 };
+        let rim = smooth(tabs.0 + 1.3, tabs.0 + 0.3, y) * if p.dark { 0.22 } else { 0.9 };
         return mix(mix(p.active, WHITE, sheen * (1.0 - depth).max(0.0)), WHITE, rim);
     }
     if !(TOP - 1.0..TOP + at.bar).contains(&y) {
         return p.frame;
     }
     let depth = (y - TOP) / at.bar;
-    let tint = mix(p.across(x / WIDTH as f32), if p.dark { p.frame } else { WHITE }, if p.dark { 0.30 } else { 0.38 });
+    let tint = mix(p.across(x / WIDTH as f32), if p.dark { p.frame } else { WHITE }, if p.dark { 0.55 } else { 0.45 });
     let mut c = mix(tint, p.frame, smooth(0.0, 1.0, depth));
     c = mix(c, WHITE, smooth(0.35, 0.0, depth) * if p.dark { 0.05 } else { 0.30 });
     if let Some(edges) = at.capsule {
@@ -180,15 +182,13 @@ fn bar(p: &Palette, at: &Places, x: f32, y: f32) -> Rgb {
     c
 }
 
-/// A tab in the background: a shallow groove in the glass.
-fn resting(p: &Palette, at: &Places, _: f32, y: f32) -> Rgb {
-    let tabs = at.tabs;
-    let depth = ((y - tabs.0) / (tabs.1 - tabs.0)).clamp(0.0, 1.0);
-    if p.dark {
-        mix(p.frame, BLACK, 0.16 - 0.06 * depth)
-    } else {
-        mix(p.frame, BLACK, 0.060 - 0.025 * depth)
-    }
+/// The lane behind the tabs, one long piece of glass. The tabs in the background are
+/// painted with it too, so between them only the engine's separators show.
+fn lane(p: &Palette, at: &Places, _: f32, y: f32) -> Rgb {
+    let (top, bottom) = at.tabs;
+    let inside = smooth(top - 0.5, top + 0.5, y) * smooth(bottom + 0.5, bottom - 0.5, y);
+    let rim = (smooth(bottom - 1.4, bottom - 0.4, y) + 0.35 * smooth(top + 1.4, top + 0.4, y)) * if p.dark { 0.10 } else { 0.55 };
+    mix(p.frame, mix(p.lane, WHITE, rim), inside)
 }
 
 type Paint = fn(&Palette, &Places, f32, f32) -> Rgb;
@@ -250,7 +250,7 @@ fn write_theme(dir: &Path, colours: Vec<Rgb>, shape: &Shape) -> std::io::Result<
         let height = if shape.rounded { TALL } else { HEIGHT };
         for scale in scales {
             let percent = format!("{}", scale * 100);
-            for (image, name, paint, width) in [("theme_toolbar", "bar", bar as Paint, WIDTH), ("theme_tab_background", "tab", resting, 64)] {
+            for (image, name, paint, width) in [("theme_toolbar", "bar", bar as Paint, WIDTH), ("theme_tab_background", "lane", lane, 64), ("theme_frame", "lane", lane, 64)] {
                 let file = format!("{name}-{percent}.png");
                 std::fs::write(dir.join(&file), png(&p, &at, paint, width, height, *scale)?)?;
                 images[image][percent.as_str()] = json!(file);
@@ -263,7 +263,7 @@ fn write_theme(dir: &Path, colours: Vec<Rgb>, shape: &Shape) -> std::io::Result<
         "description": "El cristal de la ventana, con los colores de tu página de inicio.",
         "theme": {"images": images, "colors": {
             "frame": frame, "frame_inactive": frame, "frame_incognito": [28, 26, 36], "frame_incognito_inactive": [28, 26, 36],
-            "background_tab": frame, "background_tab_inactive": frame,
+            "background_tab": list(p.lane), "background_tab_inactive": list(p.lane),
             "toolbar": base, "toolbar_text": text, "toolbar_button_icon": text, "bookmark_text": text,
             "tab_text": text, "tab_background_text": soft, "tab_background_text_inactive": soft,
             "omnibox_background": list(p.field), "omnibox_text": text,
@@ -313,15 +313,10 @@ fn decide(state: &mut Value, current: &str, own_colour: bool) -> bool {
 pub fn prepare(user_data: &Path) {
     let mut state = read_json(&state_path(user_data)).filter(Value::is_object).unwrap_or(json!({}));
     let before = state.clone();
-    // The first time, also for profiles made by older versions: the page reaches the
-    // edges of the window, without the engine's inner frame.
-    if state["glass"].is_null() {
-        prefs::set_glass_frame(user_data);
-    }
-    // Once, also for profiles made before it existed. After that, the user decides.
-    if state["floated"].is_null() {
-        prefs::float_bar(user_data);
-        state["floated"] = json!(true);
+    // Once, also for profiles made by older versions. After that, the user decides.
+    if state["bar"].is_null() {
+        prefs::new_bar(user_data, state["glass"].is_null());
+        state["bar"] = json!(true);
     }
     let look = prefs::look(user_data);
     if decide(&mut state, &look.theme, look.own_colour) {
@@ -366,10 +361,10 @@ mod tests {
             for dark in [true, false] {
                 let p = Palette::new(vec![hex(c).unwrap(); 2], dark);
                 let at = places(true, 0);
-                for back in [p.active, p.base, p.field, p.frame, bar(&p, &at, 500.0, TOP + 16.0), resting(&p, &at, 0.0, at.tabs.1)] {
+                for back in [p.active, p.base, p.field, p.frame, bar(&p, &at, 500.0, TOP + 16.0), lane(&p, &at, 0.0, at.tabs.0 + 14.0)] {
                     assert!(contrast(p.text, back) > 4.5, "{c} dark={dark} {back:?} {}", contrast(p.text, back));
                 }
-                assert!(contrast(p.soft, resting(&p, &at, 0.0, at.tabs.1)) > 4.5, "{c} dark={dark}");
+                assert!(contrast(p.soft, lane(&p, &at, 0.0, at.tabs.0 + 14.0)) > 4.5, "{c} dark={dark}");
             }
         }
     }
@@ -413,7 +408,7 @@ mod tests {
         let colours = LIGHT.iter().filter_map(|c| hex(c)).collect();
         write_theme(&dir, colours, &Shape { dark: false, layout: 3, buttons: 3, spacious: true, rounded: false }).unwrap();
         let manifest = read_json(&dir.join("manifest.json")).unwrap();
-        for image in ["theme_toolbar", "theme_tab_background"] {
+        for image in ["theme_toolbar", "theme_tab_background", "theme_frame"] {
             for percent in ["100", "200"] {
                 let file = manifest["theme"]["images"][image][percent].as_str().unwrap();
                 assert!(std::fs::read(dir.join(file)).unwrap().starts_with(b"\x89PNG"));

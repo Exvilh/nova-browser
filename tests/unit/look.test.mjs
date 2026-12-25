@@ -5,7 +5,7 @@ import { apply, findChanges } from '../../tools/look.mjs';
 const TEXT = 0x400, DATA = 0x1400; // offsets; addresses are 0xc00 more
 const address = (o) => o + 0xc00;
 
-/** A library with the six places, made by hand, and a signature at the end. */
+/** A library with every place, made by hand, and a signature at the end. */
 function library({ size = 8, repeat = false } = {}) {
   const b = Buffer.alloc(0x2010);
   b.write('MZ');
@@ -36,6 +36,9 @@ function library({ size = 8, repeat = false } = {}) {
   const places = [
     '83c0f0 0f57ff f30f2af8 f30f5e3d00000000 f30f1005<k8> f30f5dc7',
     'b938000000 e8<fn> 488d0d00000000 488908 897808 c7400c00000000 0f2805<k8> 0f114010 0f57c0',
+    '488d5c2450 f30f101d<k8> 4889d9 89fa e800000000 488b03',
+    'b9f8000000 b8ce000000 0f44c1',
+    'b9f8000000 b8ce000000 0f44c1',
     'b930000000 e8<fn> 0f57c0 0f114008 66c740180000 488d0d00000000 488908 0f2805<k8> 0f114020',
     'e8<fn> 0f2805<k8> 410f114718 e8<fn>',
     '4883ec28 e8<fn> b808000000 4883c428 c3',
@@ -49,16 +52,18 @@ function library({ size = 8, repeat = false } = {}) {
   return b;
 }
 
-test('the six corners change, the signature goes, and all of it can be undone', () => {
+test('corners and widths change, the signature goes, and all of it can be undone', () => {
   const original = library();
   const changes = findChanges(original);
-  assert.equal(changes.filter((c) => c.at >= TEXT && c.at < DATA).length, 6);
+  const drawn = changes.filter((c) => c.at >= TEXT && c.at < DATA);
+  assert.equal(drawn.length, 7 + 1 + 4); // corners, what a tab takes from its width, and widths
   const nova = apply(original, changes, 'nova');
   assert.equal(nova.length, 0x2000);
   assert.equal(nova.readUInt32LE(0x98 + 144), 0);
-  for (const c of changes.slice(0, 6)) {
+  for (const c of drawn) {
+    if (c.nova.length === 1) continue;
     const value = nova.readInt32LE(c.at);
-    if (value !== 16) assert.equal(address(c.at) + 4 + value, address(DATA + 32));
+    if (value !== 16 && value !== 4000) assert.equal(address(c.at) + 4 + value, address(DATA + 32));
   }
   assert.ok(apply(nova, changes, 'original').equals(original));
 });

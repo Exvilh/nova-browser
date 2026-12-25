@@ -18,7 +18,11 @@ async function setUp() {
  * work only counts as done at the end.
  */
 async function fixFirstTabs() {
-  if (secondary) return;
+  // NOVA started straight into a private window shows an error instead of its page.
+  if (secondary) {
+    for (const t of await chrome.tabs.query({ url: 'chrome://newtab/', status: 'complete' })) if (t.title !== 'Nueva pestaña') await chrome.tabs.reload(t.id!);
+    return;
+  }
   const { ready } = await chrome.storage.session.get('ready');
   if (ready) return;
   // On a busy computer this can run before the window exists.

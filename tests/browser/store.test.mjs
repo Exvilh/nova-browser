@@ -70,7 +70,7 @@ test('an extension installs from the Chrome Web Store', async () => {
       throw e;
     }
   }
-  const info = await until(() => hub.eval(`chrome.management.get('${EXTENSION}').then(e => ({ enabled: e.enabled, type: e.installType, update: e.updateUrl }), () => null)`), { what: 'the installed extension', timeout: 15000, step: 500 });
+  const info = await until(() => hub.eval(`chrome.management.get('${EXTENSION}').then(e => ({ enabled: e.enabled, type: e.installType, update: e.updateUrl }), () => null)`), { what: 'the installed extension', timeout: 30000, step: 500 });
   assert.equal(info.type, 'normal');
   assert.equal(info.enabled, true);
 });

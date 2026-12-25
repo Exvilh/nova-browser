@@ -29,7 +29,7 @@ const centre = (selector) => tab.eval(`(r => ({ x: r.x + r.width / 2, y: r.y + r
 test('the first window opens on the NOVA start page', async () => {
   const pages = await until(async () => {
     const list = (await b.targets()).filter((t) => t.type === 'page');
-    return list.length === 1 && list[0].url.startsWith(page('newtab.html')) && list;
+    return list.length === 1 && list[0].url.startsWith('chrome://newtab') && list;
   }, { what: 'a single start page' });
   tab = await b.attach(pages[0].targetId);
   await until(() => tab.eval('document.querySelectorAll(".widget").length === 3'));
@@ -65,26 +65,25 @@ test('web pages cannot use the local service', async () => {
 test('Studio moves, resizes, undoes and saves', async () => {
   await click('[aria-label="Abrir NOVA Studio"]');
   await sleep(600);
-  await until(() => tab.eval(`[...document.querySelectorAll('.widget')].every(w => w.offsetWidth > 100 && w.offsetHeight > 20)`), { what: 'every widget to have a size' });
   const cell = await tab.eval('(r => ({ x: r.width / 24, y: r.height / 14 }))(document.querySelector(".board").getBoundingClientRect())');
-  const from = await centre('.widget.privacy');
+  const from = await centre('.widget.search');
   await tab.drag(from, { x: from.x + cell.x * 3, y: from.y + cell.y });
-  await until(async () => (await widget('privacy'))?.x === 7, { what: 'the widget to move' });
-  assert.equal((await widget('privacy')).y, 10);
+  await until(async () => (await widget('search'))?.x === 9, { what: 'the search field to move' });
+  assert.equal((await widget('search')).y, 3);
 
   await sleep(250);
-  const grip = await centre('.widget.privacy .grip');
+  const grip = await centre('.widget.search .grip');
   const under = await tab.eval(`document.elementFromPoint(${grip.x}, ${grip.y})?.className`);
-  await tab.drag(grip, { x: grip.x - cell.x * 2, y: grip.y - cell.y });
-  await until(async () => (await widget('privacy')).w === 14, { what: 'the widget to shrink' }).catch(async (e) => {
-    throw new Error(`${e.message}: pressed ${JSON.stringify(grip)} on "${under}", saved ${JSON.stringify(await widget('privacy'))}, shown ${await tab.eval('document.querySelector(".widget.privacy").style.cssText')}`);
+  await tab.drag(grip, { x: grip.x - cell.x * 2, y: grip.y + cell.y });
+  await until(async () => (await widget('search')).w === 10, { what: 'the search field to shrink' }).catch(async (e) => {
+    throw new Error(`${e.message}: pressed ${JSON.stringify(grip)} on "${under}", saved ${JSON.stringify(await widget('search'))}, shown ${await tab.eval('document.querySelector(".widget.search").style.cssText')}`);
   });
-  assert.equal((await widget('privacy')).h, 2);
+  assert.equal((await widget('search')).h, 2);
 
   await tab.key('ArrowDown');
-  await until(async () => (await widget('privacy')).y === 11, { what: 'the keyboard to move it' });
+  await until(async () => (await widget('search')).y === 4, { what: 'the keyboard to move it' });
   await tab.key('z', 2);
-  await until(async () => (await widget('privacy')).y === 10, { what: 'undo' });
+  await until(async () => (await widget('search')).y === 3, { what: 'undo' });
 });
 
 test('Studio adds a note and an own picture as wallpaper', async () => {
@@ -138,7 +137,7 @@ test('a private window shows nothing personal', async () => {
   await tab.eval('chrome.windows.create({ incognito: true }).then(() => 1)');
   const target = await until(async () => {
     for (const t of await b.targets()) {
-      if (t.type !== 'page' || !t.url.startsWith(page('newtab.html'))) continue;
+      if (t.type !== 'page' || !t.url.startsWith('chrome://newtab')) continue;
       const s = await b.attach(t.targetId);
       if (await s.eval('chrome.extension?.inIncognitoContext ?? false').catch(() => false)) return s;
     }

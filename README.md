@@ -4,18 +4,18 @@ Navegador para Windows 10 y 11 basado en Chromium: privado, muy personalizable, 
 
 ![Página de inicio de NOVA](docs/img/inicio.png)
 
-Estado: primera versión funcional para Windows (0.1.4). Android todavía no está compilado. Lo que funciona, lo que se ha probado y lo que falta está en [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+Estado: primera versión funcional para Windows (0.1.5). Android todavía no está compilado. Lo que funciona, lo que se ha probado y lo que falta está en [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
 ## Qué incluye
 
+- **Ventana inspirada en Safari**: dirección en cápsula que muestra solo el sitio, pestañas a todo lo ancho y cristal con los colores de tu fondo.
 - **NOVA Studio**: mueve, redimensiona y ajusta fondo, vidrio, texto y widgets de la página de inicio viendo el resultado al momento. Exporta e importa temas.
 - **uBlock Origin** original (Manifest V2) y **NOVA Dark**, un modo oscuro propio que se calcula en tu equipo.
 - **Security Center**: versiones, protecciones, extensiones, actualizaciones y sincronización.
 - **Privacidad**: solo HTTPS, DNS cifrado, cookies de terceros bloqueadas, ruido contra la huella digital y permisos por sitio.
 - **Rendimiento**: suspensión de pestañas inactivas y gestión de memoria.
 - **Extensiones** de Chrome Web Store.
-- **Barra flotante de cristal**: pestañas y dirección en una fila sobre la página, abajo o arriba.
-- **Ventana de cristal**: barra, pestañas y botones en forma de cápsula, con los colores de tu fondo.
+- **Barra flotante de cristal**, si la prefieres: pestañas y dirección en una fila sobre la página.
 - **Contenido protegido (DRM)** con Widevine, que se descarga de Google solo si aceptas.
 - **NOVA Sync**: temas, fondos, widgets, ajustes, marcadores, pestañas e historial, cifrados de extremo a extremo en un servidor tuyo.
 - **Actualizaciones firmadas** con vuelta atrás automática.
@@ -48,7 +48,7 @@ npm run build
 
 `npm run engine` descarga el motor y uBlock Origin y comprueba sus hashes. El resultado queda en `dist\NOVA`; ejecútalo con `dist\NOVA\nova.exe`.
 
-> NOVA **no compila Chromium** en este proceso: usa los binarios oficiales de [Helium](https://github.com/imputnet/helium-windows) y les cambia la marca. Para compilar el motor desde el código, consulta [docs/COMPILAR-CHROMIUM.md](docs/COMPILAR-CHROMIUM.md).
+> NOVA **no compila Chromium** en este proceso: usa los binarios oficiales de [Helium](https://github.com/imputnet/helium-windows) y les cambia la marca y algunos números de dibujo. Para compilar el motor desde el código, consulta [docs/COMPILAR-CHROMIUM.md](docs/COMPILAR-CHROMIUM.md).
 
 ## Probar y empaquetar
 
@@ -56,7 +56,7 @@ npm run build
 |---|---|
 | `npm run typecheck` | Tipos de TypeScript |
 | `npm test` | Cifrado, sincronización, marcadores, modo oscuro, temas, actualización |
-| `npm run test:browser` | Abre el navegador real: interfaz, privacidad, tienda, sincronización entre dos equipos, reinicios, actualización y vuelta atrás. Necesita Internet |
+| `npm run test:browser` | Abre el navegador real: interfaz, privacidad, tienda, vídeo protegido, sincronización entre dos equipos, reinicios, actualización y vuelta atrás. Necesita Internet |
 | `npm run test:installer` | Instala, usa y desinstala. Se omite si NOVA ya está instalado |
 | `npm run package` | Pasa todas las pruebas y solo entonces crea la versión en `dist\release`. Si hay canal configurado, la firma |
 | `npm run update:check` | Busca versiones nuevas del motor y de uBlock Origin y fallos conocidos en las bibliotecas |

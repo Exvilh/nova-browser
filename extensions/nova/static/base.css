@@ -2,7 +2,7 @@
 :root {
   --accent: #0070f0;
   --on-accent: #fff;
-  --warn: #ffb340;
+  --gap: 6px;
   --font: "Segoe UI Variable Display";
   --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --weight: 400;
@@ -18,16 +18,20 @@
   --line: color-mix(in srgb, var(--text) 14%, transparent);
   --hover: color-mix(in srgb, var(--text) 10%, transparent);
   --press: color-mix(in srgb, var(--text) 17%, transparent);
-  --panel: #131b23;
-  --page: #0d1319;
+  --panel: #1b222d;
+  --page: #10151d;
+  --sheet: color-mix(in srgb, #1a2230 72%, transparent);
+  --rim: inset 0 1px 0 #ffffff3d, inset 0 0 0 1px #ffffff17, inset 0 -1px 0 #ffffff12;
 }
 :root[data-scheme="light"] {
   color-scheme: light;
-  --warn: #a85a00;
   --text: #13202b;
-  --panel: #f4f7f8;
-  --page: #e8edf0;
+  --panel: #fff;
+  --page: #eef1f6;
+  --sheet: color-mix(in srgb, #f5f8fc 74%, transparent);
+  --rim: inset 0 1px 0 #fff, inset 0 0 0 1px #ffffff80, 0 0 0 0.500px #0f1e3324;
 }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :root[data-motion="1"] { --t: 140ms; }
 :root[data-motion="0"] { --t: 0ms; }
 @media (prefers-reduced-motion: reduce) { :root { --t: 0ms !important; } }
@@ -40,7 +44,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [hidden] { display: none !important; }
-.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 button { cursor: default; border: 0; background: none; }
 .studio button, .hub button, .hub .button {
@@ -59,7 +62,7 @@ button { cursor: default; border: 0; background: none; }
 .row small { display: block; color: var(--soft); font-size: 12px; line-height: 1.35; }
 .row output { width: 56px; text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
 .row input:not([type]), .row input[type="text"], .row input[type="password"], .row input[type="url"], .row input[type="search"], .row select, .items input {
-  width: 190px; min-width: 0; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--hover);
+  width: 190px; min-width: 0; padding: 7px 12px; border-radius: 12px; border: 1px solid transparent; background: var(--hover);
 }
 .row select option { background: var(--panel); color: var(--text); }
 input[type="range"] { appearance: none; width: 128px; height: 22px; background: none; }
@@ -68,13 +71,13 @@ input[type="range"]::-webkit-slider-runnable-track {
   background: linear-gradient(to right, var(--accent) var(--at), var(--press) var(--at));
 }
 input[type="range"]::-webkit-slider-thumb {
-  appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px #0006;
+  appearance: none; width: 26px; height: 18px; margin-top: -7px; border-radius: 9px; background: #fff; box-shadow: 0 1px 5px #0005, 0 0 0 0.500px #0002;
 }
 input[type="color"] { width: 40px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: none; overflow: hidden; }
 input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 input[type="color"]::-webkit-color-swatch { border: 0; }
-.switch { appearance: none; flex: none; width: 42px; height: 25px; margin: 0; border-radius: 13px; background: var(--press); position: relative; transition: background var(--t); }
-.switch::before { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 19px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0005; transition: translate var(--t) var(--ease); }
+.switch { appearance: none; flex: none; width: 48px; height: 25px; margin: 0; border-radius: 13px; background: var(--press); position: relative; transition: background var(--t); }
+.switch::before { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 26px; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px #0005; transition: translate var(--t) var(--ease); }
 .switch:checked { background: var(--accent); }
-.switch:checked::before { translate: 17px 0; }
+.switch:checked::before { translate: 16px 0; }
 .switch:disabled { opacity: 0.4; }

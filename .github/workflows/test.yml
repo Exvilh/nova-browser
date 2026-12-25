@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [core privacy, relaunch sync, store, update, bar, drm, installer]
+        part: [core privacy, relaunch sync, store, video, update, bar, drm, installer]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
