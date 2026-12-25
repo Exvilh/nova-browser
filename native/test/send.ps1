@@ -11,6 +11,7 @@ $h = (Get-Process -Id $ProcessId).MainWindowHandle
 function At($x, $y) { [IntPtr](($y -shl 16) -bor ($x -band 0xffff)) }
 switch ($Do) {
   'wheel' { $p = New-Object Drawing.Point $X, $Y; [void][N.W]::ClientToScreen($h, [ref]$p); [void][N.W]::PostMessage($h, 0x20A, [IntPtr]($A -shl 16), (At $p.X $p.Y)) }
+  'move' { [void][N.W]::PostMessage($h, 0x200, 0, (At $X $Y)) }
   'click' { [void][N.W]::PostMessage($h, 0x200, 0, (At $X $Y)); [void][N.W]::PostMessage($h, 0x201, 1, (At $X $Y)); [void][N.W]::PostMessage($h, 0x202, 0, (At $X $Y)) }
   'drag' {
     [void][N.W]::PostMessage($h, 0x201, 1, (At $X $Y))
