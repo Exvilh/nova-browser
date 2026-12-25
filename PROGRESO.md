@@ -27,14 +27,14 @@ Al verlo, quedó claro que no podía haber dos barras. Ahora la de cristal es la
 
 - La extensión de NOVA (`prototype/bridge.js`) cuenta las pestañas y abre las direcciones, por un WebSocket (`prototype/bridge.h`) que solo escucha en 127.0.0.1:47830 y solo acepta a esa extensión.
 - La dirección se escribe en un cuadro de texto de Windows invisible y se dibuja sobre el cristal. Ctrl+L, Ctrl+K, Ctrl+E, Alt+D y Ctrl+T van a esta barra.
-- La barra de Helium ya no sale al llevar el ratón arriba. Helium la sacaba según la posición real del cursor; `native/no-engine-bar.mjs` cambia cuatro números de `chrome.dll` en la copia para que ningún punto cuente como cerca. Con el ratón real, 50 subidas por prueba: antes salía en 20, ahora en 0, en ventana y maximizada. Sin comprobar: arrastrando algo hasta arriba.
+- La barra de Helium ya no sale al llevar el ratón arriba. Helium la sacaba según la posición real del cursor; `native/no-engine-bar.mjs` cambia cuatro números de `chrome.dll` en la copia para que ningún punto cuente como cerca. Con el ratón real, 50 subidas por prueba: en ventana salía en 20 y ahora en 0; maximizada, también 0 (sin medida anterior). Sin comprobar: arrastrando algo hasta arriba.
 - Puede seguir saliendo por otros motivos de Helium: el foco en su dirección o un aviso anclado a su barra. También con los archivos originales del motor (el modo para DRM), que no llevan el cambio. Entonces el cristal se quita hasta que se esconde.
 - **Fallo conocido, sin resolver**: en un perfil recién creado, «atrás» a veces no hace nada. La página se ha cargado sin el script de NOVA (`room.js`), así que tampoco deja sitio para la barra. En el fallo observado, la página se recargó sola unos 7 s después y entonces sí lo tenía; se sospecha de uBlock preparando sus listas, sin confirmar. Con un perfil ya usado, 11 de 11 bien, que no basta para descartarlo.
 - `prototype/room.js` deja sitio arriba en las webs y baja sus cabeceras fijas.
 - En la copia se quitan la barra que llevaban dentro el inicio y el Centro de NOVA, y el buscador del inicio.
 - Los iconos se dibujan con un dispositivo gráfico propio: con uno compartido, Direct2D se metía en medio del cristal y los iconos desaparecían.
 
-Prueba: `node native/test/bar.mjs [carpeta de capturas]`, 11 de 11. Las dos barras coincidieron en 1 de 586 miradas (unos milisegundos). Con teclado de verdad: Ctrl+L, escribir y Enter. Privacidad con la barra puesta, 6 de 6; tienda, vídeo y DRM no se han repetido con ella.
+Prueba: `node native/test/bar.mjs [carpeta de capturas]`, 11 de 11. La última comprobación mueve el ratón real durante unos 20 segundos. Con teclado de verdad: Ctrl+L, escribir y Enter. Privacidad con la barra puesta, 6 de 6; tienda, vídeo y DRM no se han repetido con ella.
 
 Una medida de cada, con la barra nueva: 1 pestaña, 530 MB en NOVA y 780 con ella; vídeo, 402 y 497 MB, CPU con el compositor 8,8 y 23,1 %, GPU 7,9 y 7,4 %, fotogramas perdidos 1 y 0. Las tablas de abajo son de la cápsula anterior, más pequeña.
 
@@ -44,7 +44,7 @@ Sin hacer o sin probar: sugerencias al escribir, arrastrar pestañas para ordena
 
 Cómo funciona:
 
-- El motor es el mismo de NOVA, sin modificar, con su barra escondida (`helium.browser.zen_mode`).
+- El motor es el mismo de NOVA, con su barra escondida (`helium.browser.zen_mode`) y los cuatro números de `native/no-engine-bar.mjs` cambiados.
 - El cristal es una ventana cuyo dueño es la de Helium: Windows la mantiene encima y la esconde con ella. Deja pasar el ratón; otra ventana invisible con la forma de la cápsula lo recoge.
 - `IGraphicsCaptureItemInterop::CreateForWindow` captura la ventana de Helium y se dibuja con el mismo shader que en A.
 - `DirtyRegions` (Windows 11 24H2) dice qué trozo ha cambiado: si no está bajo el cristal, no se dibuja.
