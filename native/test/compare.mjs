@@ -1,11 +1,13 @@
 // Compares the prototype with NOVA as it is today, with the same pages. One case per run,
 // and nothing else at the same time, so that they do not disturb each other.
-//   node native/test/compare.mjs <pages1|pages10|motion|video> <nova|proto|suspend|off>
+//   node native/test/compare.mjs <pages1|pages10|motion|video> <nova|glass|glass-suspend|proto|suspend|off>
+// nova: as it is. glass: its engine under the native glass. The others: WebView2.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { launchNova } from '../../tests/lib/nova.mjs';
+import { IDS, launchNova } from '../../tests/lib/nova.mjs';
+import { cover, nova } from './overlay.mjs';
 import { launch, local, sleep, until } from './lib.mjs';
 
 const PAGES = [
@@ -17,7 +19,7 @@ const [, , scene, who] = process.argv;
 const urls = scene === 'pages10' ? PAGES : scene === 'pages1' ? PAGES.slice(0, 1) : [local(`${scene}.html`)];
 const ublock = join(import.meta.dirname, '../../third_party/ublock/uBlock0.chromium');
 
-/** Memory, processor time and graphics use of a process and all its descendants, and of the compositor. */
+/** Memory, processor time and graphics use of some processes and all its descendants, and of the compositor. */
 function usage(root) {
   const script = `$all = Get-CimInstance Win32_Process; $ids = @(${root}); do { $n = $ids.Count; $born = @{}; $all | Where-Object { $ids -contains $_.ProcessId } | ForEach-Object { $born[$_.ProcessId] = $_.CreationDate }; $ids = @($all | Where-Object { $ids -contains $_.ProcessId -or ($born.ContainsKey($_.ParentProcessId) -and $_.CreationDate -ge $born[$_.ParentProcessId]) } | ForEach-Object ProcessId) } while ($ids.Count -gt $n)
 $p = Get-CimInstance Win32_PerfRawData_PerfProc_Process | Where-Object { $ids -contains $_.IDProcess }
@@ -26,9 +28,10 @@ $g = Get-CimInstance Win32_PerfRawData_GPUPerformanceCounters_GPUEngine
 $mine = $g | Where-Object { $_.Name -match '^pid_(\\d+)_' -and $ids -contains [int]$Matches[1] }
 $dw = $g | Where-Object { $_.Name -match "^pid_$($d.IDProcess)_" }
 $s = { param($l, $k) [string][double]($l | Measure-Object $k -Sum).Sum }
-ConvertTo-Json -Compress @{ processes = $ids.Count; private = (& $s $p 'PrivateBytes'); working = (& $s $p 'WorkingSetPrivate'); cpu = (& $s $p 'PercentProcessorTime'); dwm = (& $s $d 'PercentProcessorTime'); time = [string]($p | Select-Object -First 1).Timestamp_Sys100NS; gpu = (& $s $mine 'RunningTime'); dwmGpu = (& $s $dw 'RunningTime'); gpuTime = [string]($g | Select-Object -First 1).Timestamp_Sys100NS }`;
+ConvertTo-Json -Compress @{ processes = $ids.Count; private = (& $s $p 'PrivateBytes'); working = (& $s $p 'WorkingSetPrivate'); each = [string](($p | ForEach-Object { "$($_.IDProcess):$($_.PercentProcessorTime)" }) -join ' '); dwm = (& $s $d 'PercentProcessorTime'); time = [string]($p | Select-Object -First 1).Timestamp_Sys100NS; gpu = (& $s $mine 'RunningTime'); dwmGpu = (& $s $dw 'RunningTime'); gpuTime = [string]($g | Select-Object -First 1).Timestamp_Sys100NS }`;
   const o = JSON.parse(execFileSync('powershell', ['-NoProfile', '-Command', script], { encoding: 'utf8' }));
-  return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Number(String(v).replace(',', '.'))]));
+  const each = new Map(o.each.split(' ').map((e) => e.split(':').map(Number)));
+  return { ...Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Number(String(v).replace(',', '.'))])), each };
 }
 
 /** Every page has to be there, or there is nothing to compare. */
@@ -44,9 +47,9 @@ async function loaded(browser) {
 }
 
 let pid, page, close, ready, extra = () => ({});
-if (who === 'nova') {
+if (who === 'nova' || who.startsWith('glass')) {
   const profile = mkdtempSync(join(tmpdir(), 'nova-compare-'));
-  const b = await launchNova({ profile, keepProfile: true });
+  const b = who === 'nova' ? await launchNova({ profile, keepProfile: true }) : (await nova({ profile })).b;
   await sleep(3000);
   const tabs = [];
   for (const u of urls) tabs.push(await b.open(u, 45000).catch(() => null));
@@ -55,7 +58,18 @@ if (who === 'nova') {
   await b.send('Target.activateTarget', { targetId: tabs[0].targetId });
   ready = await loaded(b);
   [pid, page] = [b.proc.pid, tabs[0]];
-  close = async () => { await b.close(); rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); };
+  let glass;
+  if (who !== 'nova') {
+    glass = await cover(b);
+    pid = `${pid},${glass.proc.pid}`;
+    let suspended;
+    extra = () => ({ glass: glass.fps(6), suspended });
+    if (who === 'glass-suspend') {
+      const worker = await b.attach((await b.targets()).find((t) => t.type === 'service_worker' && t.url.includes(IDS.nova)).targetId);
+      suspended = await worker.eval('chrome.tabs.query({ active: false }).then(async (l) => { for (const t of l) await chrome.tabs.discard(t.id); return (await chrome.tabs.query({ discarded: true })).length; })');
+    }
+  }
+  close = async () => { await glass?.close(); await b.close(); rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); };
 } else {
   // The blocker gets its lists first, as NOVA does before it opens any page.
   const first = await launch([local('grid.html')], { args: [`--extension=${ublock}`], keep: true });
@@ -72,6 +86,9 @@ if (scene === 'motion' || scene === 'video') await fps; // counting frames keeps
 const a = usage(pid);
 await sleep(10000);
 const b = usage(pid);
+// Of the processes there at both times: one that ends takes its time with it.
+b.cpu = a.cpu = 0;
+for (const [id, time] of b.each) if (a.each.has(id)) b.cpu += time - a.each.get(id);
 const share = (k, t) => +(((b[k] - a[k]) / (b[t] - a[t])) * 100).toFixed(1);
 const video = scene === 'video' ? await page.eval(`(v => { const q = v.getVideoPlaybackQuality(); return { total: q.totalVideoFrames, dropped: q.droppedVideoFrames, size: v.videoHeight }; })(document.querySelector('video'))`) : undefined;
 console.log(JSON.stringify({ scene, who, pages: ready, processes: b.processes, privateMB: Math.round(b.private / 1048576), workingMB: Math.round(b.working / 1048576), cpuOfOneCore: share('cpu', 'time'), dwmCpu: share('dwm', 'time'), gpu: share('gpu', 'gpuTime'), dwmGpu: share('dwmGpu', 'gpuTime'), fps: await fps, video, ...extra() }));

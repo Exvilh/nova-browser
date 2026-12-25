@@ -1,5 +1,5 @@
 // Starts the real nova.exe from dist/ with its own throwaway profile.
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { path, readJson, version } from '../../tools/lib.mjs';
 import { Browser, sleep, until } from './cdp.mjs';
@@ -18,7 +18,17 @@ export async function launchNova({ profile, args = [], keepProfile = false, root
       '--disable-features=CalculateNativeWinOcclusion', ...args],
   });
   await until(async () => (await b.targets()).some((t) => t.url.includes(IDS.nova)), { what: 'NOVA extension' });
+  if (process.env.NOVA_GLASS) await coverWithGlass(b);
   return b;
+}
+
+/** The same tests with the native glass (native/) over the window: NOVA_GLASS=1. */
+async function coverWithGlass(b) {
+  const { processInfo } = await b.send('SystemInfo.getProcessInfo');
+  const glass = spawn(path('native', 'out', 'nova-overlay.exe'), [`--engine=${processInfo.find((p) => p.type === 'browser').id}`], { stdio: 'ignore' });
+  process.once('exit', () => { if (glass.exitCode === null) glass.kill(); });
+  await sleep(1500);
+  console.log(glass.exitCode === null ? 'with the glass' : `the glass ended: ${glass.exitCode}`);
 }
 
 export const hostStatus = (session) => session.eval(`(async () => {
