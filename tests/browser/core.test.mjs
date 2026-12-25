@@ -64,11 +64,15 @@ test('web pages cannot use the local service', async () => {
 
 test('Studio moves, resizes, undoes and saves', async () => {
   await click('[aria-label="Abrir NOVA Studio"]');
+  // On a slow computer the page may not have been laid out yet, and then nothing can be dragged.
+  await until(() => tab.eval(`[...document.querySelectorAll('.widget')].every(w => w.offsetWidth > 100 && w.offsetHeight > 20)`), { what: 'every widget to have a size' });
   await sleep(600);
   const cell = await tab.eval('(r => ({ x: r.width / 24, y: r.height / 14 }))(document.querySelector(".board").getBoundingClientRect())');
   const from = await centre('.widget.search');
   await tab.drag(from, { x: from.x + cell.x * 3, y: from.y + cell.y });
-  await until(async () => (await widget('search'))?.x === 9, { what: 'the search field to move' });
+  await until(async () => (await widget('search'))?.x === 9, { what: 'the search field to move' }).catch(async (e) => {
+    throw new Error(`${e.message}: pressed ${JSON.stringify(from)}, cell ${JSON.stringify(cell)}, saved ${JSON.stringify(await widget('search'))}, now at ${JSON.stringify(await centre('.widget.search'))} ${await tab.eval('document.querySelector(".widget.search").style.cssText + innerWidth + "x" + innerHeight + document.visibilityState')}`);
+  });
   assert.equal((await widget('search')).y, 3);
 
   await sleep(250);

@@ -83,8 +83,11 @@ test('the window takes the glass theme, and gives it back when asked', async () 
     const { port, settings } = await hostStatus(s.hub);
     assert.deepEqual([settings.values.windowGlass, settings.values.minimalAddressBar, settings.values.centeredAddressBar], [true, true, true]);
     // The start page sends the colours of the wallpaper once it is open.
-    await s.b.open(page('newtab.html'));
-    await until(() => JSON.parse(readFileSync(join(profile, 'nova-window.json'), 'utf8')).dark?.length === 8, { what: 'the colours of the wallpaper' });
+    // Without WebGL there is no wallpaper to take them from, and the window keeps its own.
+    const tab = await s.b.open(page('newtab.html'));
+    const drawn = await tab.eval(`!!document.createElement('canvas').getContext('webgl')`);
+    if (!drawn) console.log('no WebGL here: the colours of the wallpaper were not tested');
+    else await until(() => JSON.parse(readFileSync(join(profile, 'nova-window.json'), 'utf8')).dark?.length === 8, { what: 'the colours of the wallpaper' });
     await s.hub.eval(`fetch('http://127.0.0.1:${port}/api/settings', { method: 'POST', body: JSON.stringify({ windowGlass: false }) })`);
     await s.b.close();
     s = await start();
