@@ -49,12 +49,13 @@ Ejecutadas en un solo equipo (Windows 11 Pro, i5-12400F, 32 GB, RTX 4060 Ti). No
 
 Aparte, a mano:
 
-- **Versión publicada**: la [0.1.2](https://github.com/Exvilh/nova-browser/releases/tag/v0.1.2) se descarga sin cuenta y coincide con la que pasó las pruebas. Una copia marcada como 0.0.9 la encontró en GitHub, la descargó, comprobó su firma y arrancó con ella; la descarga e instalación tardaron 11 segundos.
-- **Windows limpio**: los seis grupos de pruebas pasan en GitHub Actions ([ejecución 51604198191](https://github.com/Exvilh/nova-browser/actions/runs/51604198191)) con el código publicado.
+- **Versión publicada**: el instalador de la [0.1.5](https://github.com/Exvilh/nova-browser/releases/tag/v0.1.5) se descarga sin cuenta y coincide con el que pasó las pruebas. Una 0.1.4 publicada encontró la 0.1.5 en GitHub, la descargó, comprobó su firma y arrancó con ella; la descarga e instalación tardaron 12 segundos.
+- **Windows limpio**: todos los grupos de pruebas pasan en GitHub Actions ([ejecución 51695183203](https://github.com/Exvilh/nova-browser/actions/runs/51695183203)), incluidos el instalador y el vídeo protegido. Esas máquinas no tienen WebGL, así que allí no se comprueba que la ventana tome los colores del fondo.
 - **Ordenador sin bibliotecas de Visual C++**: la 0.1.1 no arrancaba en ellos por falta de `VCRUNTIME140.dll`. En una máquina a la que se le quitan, la 0.1.1 se detiene y la 0.1.2 se instala, se usa y se desinstala. `tests/dependencies.test.mjs` impide empaquetar un programa que necesite algo que Windows no trae.
 - **Fallo sin explicar**: la prueba que cambia el tamaño de un widget falló una vez en este equipo, con seis navegadores a la vez. No se repitió en doce intentos seguidos. La prueba guarda ahora más datos por si vuelve.
 - **Actualización completa de la base**: en una copia del proyecto con Helium 0.23.3.1, `tools/update.mjs --apply` encontró la 0.23.4.1, la verificó, construyó, pasó todas las pruebas y firmó NOVA 0.1.1 en 202 segundos.
 - **Cambio desde versiones anteriores**: perfiles creados con la 0.1.2 y la 0.1.4 publicadas se abren con la 0.1.5 y reciben la barra nueva.
+- **Primer arranque tras actualizar**: lo hace todavía el lanzador de la versión anterior, y los cambios de la ventana llegan en el segundo. Comprobado de la 0.1.4 a la 0.1.5: la barra flotante sigue en el primero y desaparece en el segundo.
 - **Actualizador de Helium**: con el DRM activado, el registro del motor dice que está desactivado («WinSparkle: updates disabled for unsupported installation»). No se ha capturado el tráfico de red para confirmarlo.
 - Las listas de uBlock Origin apartadas vuelven cuando su servidor responde.
 - Bibliotecas incluidas: 131 consultadas en osv.dev, ninguna con fallos conocidos (se actualizaron `zip` y `ed25519-dalek`, que los tenían).
