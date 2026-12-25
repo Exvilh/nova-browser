@@ -9,7 +9,7 @@ const g = await cover(b);
 let failed = 0;
 const check = async (what, f) => {
   try { await until(f, { what, timeout: 8000 }); console.log(`ok   ${what}`); }
-  catch (e) { failed++; console.log(`FAIL ${what}: ${e.message}`); }
+  catch (e) { failed++; console.log(`FAIL ${what}: ${e.message}; in front: ${await front().catch(() => '?')}; buttons: ${g.log().split('\n').filter((l) => l.startsWith('press')).join(', ')}`); }
 };
 const ps = (file, ...a) => execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(import.meta.dirname, file), ...a.map(String)], { encoding: 'utf8' }).trim();
 const send = (cls, ...a) => ps('send.ps1', '-ProcessId', g.proc.pid, '-Class', cls, '-Do', ...a);
@@ -51,9 +51,10 @@ try {
   click(1301); await check('menu opens NOVA', async () => (await front()).includes('hub.html'));
   await sleep(1500); picture('tres');
   send('NovaGlassInput', 'middle', 400, 37); await check('middle click closes a tab', async () => (await tabs()).length === n + 1);
-  const [all, bar, both, back] = ps('both.ps1', '-ProcessId', g.engine, '-Glass', g.proc.pid).split(' ');
-  console.log(`     the engine's bar came out in ${bar} of ${all} looks; both at once in ${both}`);
-  await check('there is only one bar', () => Number(bar) > 0 && Number(both) <= 2 && back === 'True');
+  // With the real pointer, for about 20 seconds.
+  const [ups, out, ...where] = ps('top.ps1', '-ProcessId', g.engine).split(' ');
+  console.log(`     the pointer went up ${ups} times; the engine's bar came out in ${out} ${where.join(' ')}`);
+  await check('there is only one bar', () => Number(ups) > 0 && Number(out) === 0);
   await sleep(300);
   picture('despues');
   if (g.proc.exitCode !== null) throw new Error('the glass ended');
