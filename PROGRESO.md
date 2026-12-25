@@ -19,7 +19,26 @@ En cada parte: compilar, probar, capturar, medir y corregir.
 
 ## Prototipo B: Helium con el cristal nativo
 
-Probarlo: `node native/probar.mjs [web…]`. Usa una copia de NOVA y un perfil propios en `native/out`. Sin botones de ventana todavía: se cierra con Alt+F4, y Ctrl+L saca la barra de Helium para escribir una dirección.
+Probarlo: `node native/probar.mjs [web…]`. Usa una copia de NOVA y un perfil propios en `native/out`.
+
+### La barra (25 de diciembre)
+
+Al verlo, quedó claro que no podía haber dos barras. Ahora la de cristal es la única: botones de ventana, atrás y adelante a la izquierda; pestañas y dirección en el centro; pestaña nueva y Centro de NOVA a la derecha.
+
+- La extensión de NOVA (`prototype/bridge.js`) cuenta las pestañas y abre las direcciones, por un WebSocket (`prototype/bridge.h`) que solo escucha en 127.0.0.1:47830 y solo acepta a esa extensión.
+- La dirección se escribe en un cuadro de texto de Windows invisible y se dibuja sobre el cristal. Ctrl+L, Ctrl+K, Ctrl+E, Alt+D y Ctrl+T van a esta barra.
+- Si aun así sale la barra de Helium, el cristal se quita hasta que se esconde.
+- `prototype/room.js` deja sitio arriba en las webs y baja sus cabeceras fijas.
+- En la copia se quitan la barra que llevaban dentro el inicio y el Centro de NOVA, y el buscador del inicio.
+- Los iconos se dibujan con un dispositivo gráfico propio: con uno compartido, Direct2D se metía en medio del cristal y los iconos desaparecían.
+
+Prueba: `node native/test/bar.mjs [carpeta de capturas]`, 11 de 11. Las dos barras coincidieron en 1 de 586 miradas (unos milisegundos). Con teclado de verdad: Ctrl+L, escribir y Enter. Privacidad con la barra puesta, 6 de 6; tienda, vídeo y DRM no se han repetido con ella.
+
+Una medida de cada, con la barra nueva: 1 pestaña, 530 MB en NOVA y 780 con ella; vídeo, 402 y 497 MB, CPU con el compositor 8,8 y 23,1 %, GPU 7,9 y 7,4 %, fotogramas perdidos 1 y 0. Las tablas de abajo son de la cápsula anterior, más pequeña.
+
+Sin hacer o sin probar: sugerencias al escribir, arrastrar pestañas para ordenarlas, más de una ventana (solo la primera lleva cristal), ventana privada, páginas claras y webs con cabeceras poco corrientes.
+
+**Fallo encontrado en la NOVA publicada:** al actualizarse, el motor sigue ejecutando el `background.js` antiguo de la extensión, aunque cambien la versión y la carpeta. Comprobado de 0.1.5 a una 0.1.6 de prueba, en dos arranques. Con otro nombre de archivo en cada versión sí arranca el nuevo. Falta arreglarlo en `main`.
 
 Cómo funciona:
 
@@ -60,7 +79,6 @@ Sin comprobar en B:
 
 - Arrastrar la ventana con el ratón de verdad y Snap al arrastrar (el aviso que se manda a Windows está puesto, pero no probado).
 - Menús y globos de Helium que se abran debajo de la cápsula, varias ventanas a la vez, varias pantallas con distinta escala, Windows 10, batería y GPU integrada.
-- La dirección y la lista de pestañas: tendrán que venir de la extensión de NOVA, por mensajería nativa.
 - Un cambio de Helium en su modo sin barra obligaría a adaptarse.
 
 ## Cómo se usa el prototipo A

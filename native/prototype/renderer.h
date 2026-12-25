@@ -69,9 +69,9 @@ template <class... A> void say(const char* format, A... args) {
 }
 
 struct Params {
-  float size[2], centre[2], half[2], radius, scale, uvOffset[2], uvScale[2], blurStep[2], dark, live;
+  float size[2], scale, count, uvOffset[2], uvScale[2], blurStep[2], dark, live, shapes[4][4];
 };
-static_assert(sizeof(Params) == 64);
+static_assert(sizeof(Params) == 112);
 
 /// Draws the glass. Called from the thread that brings the frames of the page.
 struct Renderer {

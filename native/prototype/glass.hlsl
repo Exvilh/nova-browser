@@ -1,16 +1,15 @@
 // NOVA's glass. It bends what is behind it near its edges, as a thick piece of glass
 // does, blurs it a little, and keeps it dark or light enough for the text on top.
 cbuffer Params : register(b0) {
-  float2 size;      // of the picture, in pixels; the shape has a margin for its shadow
-  float2 centre;
-  float2 halfSize;  // of the shape
-  float radius;
+  float2 size;      // of the picture, in pixels; the shapes have a margin for their shadow
   float scale;      // pixels per point
+  float count;      // of shapes
   float2 uvOffset;  // from the picture to the captured page
   float2 uvScale;
   float2 blurStep;
   float dark;       // 0 over light pages, 1 over dark ones, and between while it changes
   float live;       // 0 for the simple version, without the page
+  float4 shapes[4]; // centre and half size; their ends are round
 };
 Texture2D page : register(t0);
 Texture2D blurred : register(t1);
@@ -34,14 +33,19 @@ float4 Blur(V i) : SV_Target {
   return c;
 }
 
+float distanceToOne(float2 p, float4 s) {
+  float2 q = abs(p - s.xy) - s.zw + s.w;
+  return length(max(q, 0)) + min(max(q.x, q.y), 0) - s.w;
+}
 float distanceTo(float2 p) {
-  float2 q = abs(p) - halfSize + radius;
-  return length(max(q, 0)) + min(max(q.x, q.y), 0) - radius;
+  float d = 1e6;
+  [unroll] for (int i = 0; i < 4; i++) if (i < count) d = min(d, distanceToOne(p, shapes[i]));
+  return d;
 }
 float luma(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
 
 float4 Glass(V i) : SV_Target {
-  float2 p = i.uv * size - centre;
+  float2 p = i.uv * size;
   float d = distanceTo(p);
   float shadowAt = distanceTo(p - float2(0, 5 * scale));
   float shadow = 0.30 * exp(-max(shadowAt, 0) / (7 * scale)) * lerp(0.7, 1.25, dark);
@@ -62,7 +66,7 @@ float4 Glass(V i) : SV_Target {
     float3 sharp, soft;
     [unroll] for (int k = 0; k < 3; k++) {
       // Each colour bends a little differently.
-      float2 uv = (p - n * bend * (0.94 + 0.06 * k) + centre) / size;
+      float2 uv = (p - n * bend * (0.94 + 0.06 * k)) / size;
       sharp[k] = page.Sample(linearClamp, uv * uvScale + uvOffset)[k];
       soft[k] = blurred.Sample(linearClamp, uv)[k];
     }
@@ -88,7 +92,7 @@ float4 Glass(V i) : SV_Target {
   c += rim * (0.10 + 0.55 * pow(saturate(facing), 1.5) + 0.28 * pow(saturate(-facing), 2)) * lerp(1, 0.75, dark);
   // Over a white page light does not show; what tells the edge apart there is a thin shade.
   c *= 1 - (1 - dark) * 0.16 * saturate(1 - depth * 3.5) * (1 - rim);
-  c += 0.05 * saturate(-p.y / halfSize.y) * middle;
+  c += 0.05 * saturate((shapes[0].y - p.y) / shapes[0].w) * middle;
   float alpha = live > 0.5 ? 1 : 0.94;
   c = saturate(c) * alpha;
   return float4(c, alpha) * inside + float4(0, 0, 0, shadow) * (1 - inside);

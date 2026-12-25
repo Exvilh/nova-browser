@@ -93,9 +93,9 @@ struct App {
     std::scoped_lock lock(drawingGlass);
     renderer.resize(UINT(w), UINT(h));
     Params& p = renderer.base;
-    p.size[0] = w, p.size[1] = h, p.centre[0] = w / 2, p.centre[1] = h / 2;
-    p.half[0] = (capsule.right - capsule.left) / 2.f, p.half[1] = (capsule.bottom - capsule.top) / 2.f;
-    p.radius = p.half[1], p.scale = scale, p.dark = toneShown;
+    p.size[0] = w, p.size[1] = h, p.count = 1, p.scale = scale, p.dark = toneShown;
+    const float shape[4]{w / 2, h / 2, (capsule.right - capsule.left) / 2.f, (capsule.bottom - capsule.top) / 2.f};
+    std::copy_n(shape, 4, p.shapes[0]);
     glass.Size({w, h});
     glass.Offset({float(region.left), float(region.top), 0});
     for (auto& l : label) l.Offset({float(capsule.left), float(capsule.top), 0});
